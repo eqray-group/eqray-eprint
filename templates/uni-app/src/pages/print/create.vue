@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import type { IOrderItemPayload } from '@/api/order'
-import type { ISellableCombo } from '@/api/shop'
+import type { IBannerItem, ISellableCombo } from '@/api/shop'
 import type { PayChannel } from '@/service/payment'
 import type { IWallet } from '@/api/pay'
-import { createOrder, payOrder } from '@/api/order'
+import { createOrder } from '@/api/order'
 import { getWallet } from '@/api/pay'
-import { getShopSellable } from '@/api/shop'
+import { getShopBanners, getShopSellable } from '@/api/shop'
 import { uploadPrintFile } from '@/api/file'
 import {
   availableOnlineChannels,
@@ -44,6 +44,7 @@ const userStore = useUserStore()
 
 const shopId = ref('')
 const shopName = ref('')
+const banners = ref<IBannerItem[]>([])
 const combos = ref<ISellableCombo[]>([])
 const rows = ref<UploadRow[]>([])
 const loading = ref(false)
@@ -232,6 +233,14 @@ async function init() {
     loading.value = false
   }
 
+  // 轮播只做展示，失败不影响下单
+  try {
+    banners.value = await getShopBanners(shopId.value)
+  }
+  catch {
+    banners.value = []
+  }
+
   try {
     wallet.value = await getWallet()
   }
@@ -313,12 +322,6 @@ async function submit() {
   }
 }
 
-/** 待支付订单重新发起支付（保留入口，详情页也会用） */
-async function repay(orderNo: string) {
-  const result = await payOrder(orderNo, { channelCode: channel.value })
-  await invokePayment(result)
-}
-
 onLoad((options) => {
   shopId.value = options?.shopId ?? ''
   shopName.value = options?.shopName ? decodeURIComponent(options.shopName) : ''
@@ -341,7 +344,19 @@ onLoad((options) => {
     </view>
 
     <view class="px-4">
-      <view class="rounded-xl bg-white p-4 -mt-3">
+      <swiper
+        v-if="banners.length"
+        class="h-32 overflow-hidden rounded-xl -mt-3"
+        indicator-dots
+        autoplay
+        circular
+      >
+        <swiper-item v-for="banner in banners" :key="banner.id">
+          <image :src="banner.imageUrl" class="h-32 w-full" mode="aspectFill" />
+        </swiper-item>
+      </swiper>
+
+      <view class="rounded-xl bg-white p-4" :class="banners.length ? 'mt-3' : '-mt-3'">
         <view class="flex items-center justify-between">
           <text class="text-sm text-[#101828] font-medium">待打印文件</text>
           <text class="text-sm text-[#018d71]" @click="chooseFiles">+ 选择文件</text>
