@@ -47,11 +47,11 @@ H5 与小程序统一走 **手机号 + 短信验证码**：
 
 | 接口 | 说明 |
 | --- | --- |
-| `POST /api/v1/member/auth/sms-code` | 发送验证码，同号 60 秒一次、每天 10 次 |
-| `POST /api/v1/member/auth/sms-login` | 登录，手机号未注册时自动创建会员 |
-| `POST /api/v1/member/auth/refresh` | 刷新令牌（双 token 模式） |
-| `GET /api/v1/member/auth/me` | 当前会员信息 |
-| `POST /api/v1/member/auth/logout` | 退出登录 |
+| `POST /api/v1/client/member/auth/sms-code` | 发送验证码，同号 60 秒一次、每天 10 次 |
+| `POST /api/v1/client/member/auth/sms-login` | 登录，手机号未注册时自动创建会员 |
+| `POST /api/v1/client/member/auth/refresh` | 刷新令牌（双 token 模式） |
+| `GET /api/v1/client/member/auth/me` | 当前会员信息 |
+| `POST /api/v1/client/member/auth/logout` | 退出登录 |
 
 注意短信要真的发得出来，需要后台先配好「基础设施 → 短信渠道」与「短信模板」，
 登录模板 code 是 `member_sms_login`（参数名为 `code`）。
@@ -61,9 +61,12 @@ H5 与小程序统一走 **手机号 + 短信验证码**：
 | 页面 | 路径 | 说明 |
 | --- | --- | --- |
 | 登录 | `pages/login/index` | 手机号 + 验证码，协议勾选、60 秒倒计时 |
-| 首页 | `pages/index/index` | 门店列表（审核通过且营业中），展示地址与营业时段 |
+| 首页 | `pages/index/index` | 门店列表（审核通过且营业中），点击进入下单 |
+| 下单 | `pages/print/create` | 上传 PDF/DOCX/图片、按可售组合选参数、预估金额、提交并支付 |
 | 我的订单 | `pages/order/index` | 订单列表、状态、取件码、金额 |
-| 我的 | `pages/me/me` | 会员昵称/手机号、订单入口、退出登录 |
+| 订单详情 | `pages/order/detail` | 取件码放大、打印明细、待支付重新付款、支付后轮询 |
+| 钱包 | `pages/wallet/index` | 余额、收支流水、充值（快捷金额 + 自定义） |
+| 我的 | `pages/me/me` | 会员昵称/手机号、订单与钱包入口、退出登录 |
 
 未登录时统一由 `src/router/interceptor.ts`（跳转）与 `src/router/permission.ts`（H5 直连）
 拦回登录页，白名单在 `src/router/config.ts` 的 `EXCLUDE_LOGIN_PATH_LIST`。
@@ -76,9 +79,26 @@ H5 与小程序统一走 **手机号 + 短信验证码**：
 - 业务字段：金额一律「分」，展示时 `/100` 保留两位；ID 是雪花 ID，前端一律按字符串处理；
 - 底部导航只有「首页 / 我的」两项（`src/tabbar/config.ts`），订单页从首页或「我的」进入。
 
+## 支付说明
+
+下单 / 重新支付 / 充值都由服务端创建支付单并返回调起参数，前端按渠道处理：
+
+| 渠道 | 场景 | 处理方式 |
+| --- | --- | --- |
+| `wechat_mini` | 微信小程序 | `uni.requestPayment` 调起微信支付（**需要会员已绑定微信 openid**） |
+| `wechat_h5` | 手机浏览器 | 返回 `mwebUrl`，直接跳转微信收银台 |
+| `alipay_wap` | 手机浏览器 | 返回 `mwebUrl`，跳转支付宝 |
+| `balance` | 全部 | 服务端直接扣余额，`paid = true` 即成功 |
+
+H5 跳出收银台后由订单详情页轮询订单状态兜底，避免回调延迟导致误显示未支付。
+
+小程序支付依赖 openid：需要在会员中心完成微信绑定（`POST /client/member/auth/social/bind`），
+后端创建支付单时才能拿到 `openid`；仅短信登录的会员暂时只能走余额支付。
+
 ## 待办
 
-- 门店菜单：可售组合（`/api/v1/print/shops/{id}/sellable`）→ 上传文件 → 选参数算价 → 下单 → 支付；
-- 订单详情与取件码放大展示、钱包充值；
+- 小程序微信绑定（`uni.login` 拿 code → `social/bind`），让小程序端也能走微信支付；
+- 首页轮播图（`GET /client/print/shops/{id}/banners` 接口已备）与门店详情；
+- 收货地址管理（`/client/member/addresses` 已实现，打印业务暂时用不到）；
 - 模板自带的示例页（`pages/about`、`api/foo*`、`service/*`、`.agents`、`hermes` 等）可以删除，
   当前保留是为了不破坏 unibest 的目录约定。

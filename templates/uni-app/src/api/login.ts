@@ -21,7 +21,7 @@ export interface ISmsLoginForm {
  * @param form 手机号与场景
  */
 export function sendSmsCode(form: ISmsCodeForm) {
-  return http.post<void>('/api/v1/member/auth/sms-code', {
+  return http.post<void>('/api/v1/client/member/auth/sms-code', {
     mobile: form.mobile,
     scene: form.scene || SMS_SCENE_LOGIN,
   })
@@ -32,7 +32,7 @@ export function sendSmsCode(form: ISmsCodeForm) {
  * @param form 手机号与验证码
  */
 export function smsLogin(form: ISmsLoginForm) {
-  return http.post<IAuthLoginRes>('/api/v1/member/auth/sms-login', {
+  return http.post<IAuthLoginRes>('/api/v1/client/member/auth/sms-login', {
     mobile: form.mobile,
     code: form.code,
   })
@@ -43,15 +43,15 @@ export function smsLogin(form: ISmsLoginForm) {
  * @param refreshToken 刷新令牌
  */
 export function refreshToken(refreshToken: string) {
-  return http.post<IAuthLoginRes>('/api/v1/member/auth/refresh', { refreshToken })
+  return http.post<IAuthLoginRes>('/api/v1/client/member/auth/refresh', { refreshToken })
 }
 
 /** 当前会员信息（含余额、会员卡等扩展字段） */
 export function getUserInfo() {
-  return http.get<IUserInfoRes>('/api/v1/member/auth/me')
+  return http.get<IUserInfoRes>('/api/v1/client/member/auth/me')
 }
 
 /** 退出登录：注销服务端令牌 */
 export function logout() {
-  return http.post<void>('/api/v1/member/auth/logout')
+  return http.post<void>('/api/v1/client/member/auth/logout')
 }

@@ -49,9 +49,11 @@ async function loadShops() {
   }
 }
 
-// 进入门店：下单流程待接入，先给出提示
+// 进入下单页：带上门店 ID 与名称，下单页据此查询可售组合
 function handleShopClick(shop: IShopItem) {
-  uni.showToast({ title: `${shop.name}：下单功能开发中`, icon: 'none' })
+  uni.navigateTo({
+    url: `/pages/print/create?shopId=${shop.id}&shopName=${encodeURIComponent(shop.name)}`,
+  })
 }
 
 onLoad(() => {

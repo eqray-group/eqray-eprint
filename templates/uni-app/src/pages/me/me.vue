@@ -27,6 +27,11 @@ function goOrders() {
   uni.navigateTo({ url: '/pages/order/index' })
 }
 
+// 进入钱包
+function goWallet() {
+  uni.navigateTo({ url: '/pages/wallet/index' })
+}
+
 // 退出登录：确认后清本地令牌并回到登录页
 function handleLogout() {
   uni.showModal({
@@ -70,9 +75,9 @@ function handleLogout() {
           <text class="text-sm text-[#c0c6d1]">›</text>
         </view>
         <view class="mx-4 h-px bg-[#f2f4f7]" />
-        <view class="flex items-center justify-between px-4 py-4" @click="goOrders">
+        <view class="flex items-center justify-between px-4 py-4" @click="goWallet">
           <text class="text-sm text-[#101828]">我的钱包</text>
-          <text class="text-xs text-[#c0c6d1]">即将上线 ›</text>
+          <text class="text-sm text-[#c0c6d1]">›</text>
         </view>
       </view>
 

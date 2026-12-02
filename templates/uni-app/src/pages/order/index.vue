@@ -21,6 +21,11 @@ const statusText = (status: number): string => ORDER_STATUS_TEXT[status] ?? '未
 // 待取件用高亮色，其余用灰
 const statusColor = (status: number): string => (status === 3 ? 'text-[#018d71]' : 'text-[#98a2b3]')
 
+// 进入订单详情
+function goDetail(orderNo: string) {
+  uni.navigateTo({ url: `/pages/order/detail?orderNo=${orderNo}` })
+}
+
 // 加载订单列表（按创建时间倒序）
 async function loadOrders() {
   loading.value = true
@@ -57,7 +62,12 @@ onPullDownRefresh(async () => {
     </view>
 
     <view v-else>
-      <view v-for="order in orders" :key="order.id" class="mb-3 rounded-xl bg-white p-4">
+      <view
+        v-for="order in orders"
+        :key="order.id"
+        class="mb-3 rounded-xl bg-white p-4"
+        @click="goDetail(order.orderNo)"
+      >
         <view class="flex items-center justify-between">
           <text class="text-sm text-[#101828]">单号 {{ order.orderNo }}</text>
           <text class="text-sm" :class="statusColor(order.orderStatus)">

@@ -13,10 +13,47 @@ export interface IShopItem {
   status: number
 }
 
+/** 可下单参数组合：启用价格 ∩ 启用打印机能力 */
+export interface ISellableCombo {
+  paperType: string
+  colorType: string
+  printMode: string
+  /** 单价（分/页） */
+  price: number
+  printerIds: string[]
+  printerName: string
+}
+
+/** 门店轮播图 */
+export interface IBannerItem {
+  id: string
+  title: string
+  imageUrl: string
+  linkType: string
+  linkUrl: string
+  sort: number
+}
+
 /**
  * 门店列表：只返回审核通过且营业中的门店
  * @returns 门店数组
  */
 export function getShopList() {
-  return http.get<IShopItem[]>('/api/v1/print/shops')
+  return http.get<IShopItem[]>('/api/v1/client/print/shops')
+}
+
+/**
+ * 门店可售组合：前端据此渲染纸张 / 色彩 / 单双面与单价
+ * @param shopId 门店 ID
+ */
+export function getShopSellable(shopId: string) {
+  return http.get<ISellableCombo[]>(`/api/v1/client/print/shops/${shopId}/sellable`)
+}
+
+/**
+ * 门店轮播图：门店自有 + 全平台，仅启用
+ * @param shopId 门店 ID
+ */
+export function getShopBanners(shopId: string) {
+  return http.get<IBannerItem[]>(`/api/v1/client/print/shops/${shopId}/banners`)
 }
