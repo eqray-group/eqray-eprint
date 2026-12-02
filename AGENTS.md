@@ -421,6 +421,20 @@ func normalizeTagInput(in *MemberTagSaveInput) error {
 - 后台可改的是名称、归属、备注与能力；改能力只影响会员端可选组合，
   下一次客户端上报会按客户端勾选覆盖能力值，后台改动不会反向同步回客户端。
 
+### 4.15 C 端（uni-app）
+
+- 工程在 `templates/uni-app`，基于 unibest 4.x；后端地址只改 `env/.env` 的 `VITE_SERVER_BASEURL`，
+  不要写死在代码里；认证模式必须是 `VITE_AUTH_MODE = 'double'`（后端签发 access + refresh）。
+- 登录统一走手机号 + 短信验证码（`POST /api/v1/member/auth/sms-code`、`/sms-login`），
+  H5 与小程序共用同一套交互；短信模板 code 是 `member_sms_login`，需先在后台配好渠道与模板。
+- 令牌由 `src/store/token.ts` 持久化，请求头在 `src/http/interceptor.ts` 注入，
+  401 由 `src/http/http.ts` 自动续期；业务代码不要自己拼 `Authorization`。
+- 路由白名单在 `src/router/config.ts` 的 `EXCLUDE_LOGIN_PATH_LIST`，新增公开页要登记，
+  否则会被 `interceptor.ts`（跳转拦截）与 `permission.ts`（H5 直连）拦回登录页。
+- 金额字段后端一律「分」，前端展示时 /100；雪花 ID 一律按字符串处理。
+- 不要提交 `src/pages.json`、`src/manifest.json`、`src/types/` 这些 vite 插件生成物
+  （`.gitignore` 已忽略，缺失时跑一次 `pnpm dev` 或 `pnpm build` 重新生成）。
+
 ---
 
 ## 5. 后端模板
