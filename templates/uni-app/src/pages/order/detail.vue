@@ -5,6 +5,7 @@ import { getOrderDetail, orderStatusText, payOrder } from '@/api/order'
 import {
   availableOnlineChannels,
   defaultOnlineChannel,
+  ensureWechatBinding,
   invokePayment,
   PAY_CHANNEL,
 } from '@/service/payment'
@@ -104,6 +105,9 @@ async function handlePay() {
 
   paying.value = true
   try {
+    // 小程序先静默绑定微信，后端创建支付单时才拿得到 openid
+    await ensureWechatBinding()
+
     const result = await payOrder(order.value.orderNo, { channelCode: channel.value })
     const status = await invokePayment(result)
     if (status === 'paid') {

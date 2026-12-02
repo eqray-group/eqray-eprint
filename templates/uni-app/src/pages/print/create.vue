@@ -10,6 +10,7 @@ import { uploadPrintFile } from '@/api/file'
 import {
   availableOnlineChannels,
   defaultOnlineChannel,
+  ensureWechatBinding,
   invokePayment,
   PAY_CHANNEL,
 } from '@/service/payment'
@@ -285,6 +286,9 @@ async function submit() {
 
   submitting.value = true
   try {
+    // 小程序先静默绑定微信，后端创建支付单时才拿得到 openid
+    await ensureWechatBinding()
+
     const result = await createOrder({
       printShopId: shopId.value,
       channelCode: channel.value,

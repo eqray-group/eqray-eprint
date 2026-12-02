@@ -1,5 +1,6 @@
 import type { ICreateOrderResult } from '@/api/order'
 import type { IPayResult } from '@/api/pay'
+import { bindSocial } from '@/api/member'
 
 /** 支付渠道编码，与后端 pay_channel_config.code 一致 */
 export const PAY_CHANNEL = {
@@ -76,6 +77,24 @@ export function defaultOnlineChannel(): PayChannel {
 
 /** 支付调起结果：paid 完成 / redirect 已跳转外部收银台 / pending 状态未知需查单 */
 export type PayInvokeResult = 'paid' | 'redirect' | 'pending'
+
+/**
+ * 小程序支付前确保已绑定微信：后端据此取 openid 创建支付单。
+ * 已绑定会返回业务错误（重复绑定），这里一律忽略，不阻断支付流程。
+ */
+export async function ensureWechatBinding(): Promise<void> {
+  // #ifdef MP-WEIXIN
+  try {
+    const login = await uni.login({ provider: 'weixin' })
+    if (login.code) {
+      await bindSocial(login.code)
+    }
+  }
+  catch {
+    // 未配置微信 AppID 或已绑定过：忽略，后端会用历史绑定的 openid
+  }
+  // #endif
+}
 
 /**
  * 根据服务端返回的支付参数调起支付
