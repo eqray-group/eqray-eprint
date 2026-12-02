@@ -73,30 +73,37 @@ func (r *PrintDeviceRepository) Update(ctx context.Context, m *model.PrintDevice
 
 // UpdateHeartbeat 记录心跳：刷新在线状态、IP、版本与最近登录账号。
 // 客户端每次拉任务或空转心跳都会调用，字段少、开销小。
+// version 为空时保留原值：拉任务的接口不带版本号，不能把已登记的版本覆盖成空串。
 func (r *PrintDeviceRepository) UpdateHeartbeat(ctx context.Context, id types.ID, ip, version string, loginUserID types.ID) error {
 	now := types.Now()
+
+	values := map[string]any{
+		"online_status":      1,
+		"ip":                 ip,
+		"last_heartbeat_at":  now,
+		"last_login_user_id": loginUserID,
+		"updated_at":         now,
+	}
+	if version != "" {
+		values["client_version"] = version
+	}
 
 	_, err := facades.DB().WithContext(ctx).Table(deviceTable).
 		Where("id", id).
 		WhereNull("deleted_at").
-		Update(map[string]any{
-			"online_status":      1,
-			"ip":                 ip,
-			"client_version":     version,
-			"last_heartbeat_at":  now,
-			"last_login_user_id": loginUserID,
-			"updated_at":         now,
-		})
+		Update(values)
 
 	return err
 }
 
 // MarkOffline 把超过阈值的设备置为离线，供定时任务批量清理。
+// 历史数据里 last_heartbeat_at 可能为 NULL（早期登记的设备没写过心跳时间），
+// 这类记录同样置离线，否则会一直显示在线。
 func (r *PrintDeviceRepository) MarkOffline(ctx context.Context, before types.DateTime) (int64, error) {
 	res, err := facades.DB().WithContext(ctx).Table(deviceTable).
 		Where("online_status", 1).
-		Where("last_heartbeat_at", "<", before).
 		WhereNull("deleted_at").
+		WhereRaw("(last_heartbeat_at IS NULL OR last_heartbeat_at < ?)", []any{before}).
 		Update(map[string]any{
 			"online_status": 0,
 			"updated_at":    types.Now(),
