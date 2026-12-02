@@ -4,7 +4,9 @@ import (
 	"context"
 
 	contractsFoundation "github.com/goravel/framework/contracts/foundation"
+	"github.com/goravel/framework/contracts/foundation/configuration"
 	"github.com/goravel/framework/foundation"
+	ginMiddleware "github.com/goravel/gin"
 
 	baseMiddleware "eqray-eprint/app/modules/base/middleware"
 	"eqray-eprint/app/modules/base/types"
@@ -62,9 +64,11 @@ func Boot() contractsFoundation.Application {
 		WithProviders(Providers).
 		WithSchedule(Schedule).
 		WithConfig(config.Boot).
-		// API 访问 / 错误日志：全局中间件，覆盖所有模块的请求
-		//WithMiddleware(func(handler configuration.Middleware) {
-		//	handler.Append(&infraMiddleware.RequestLog{})
-		//}).
+		WithMiddleware(func(handler configuration.Middleware) {
+			// 跨域放最前面：H5 / 后台直连后端时，OPTIONS 预检不能进鉴权等中间件
+			handler.Prepend(ginMiddleware.Cors())
+			// API 访问 / 错误日志：全局中间件，覆盖所有模块的请求（当前临时关闭）
+			// handler.Append(&infraMiddleware.RequestLog{})
+		}).
 		Create()
 }
