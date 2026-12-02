@@ -28,14 +28,15 @@ func Register() {
 		memberAuth.Get("/files/{id}", files.Show)
 		memberAuth.Post("/files/{id}/convert", files.Convert)
 
-		// ---------- 门店 ----------
-		memberAuth.Get("/shops", shops.Index)
+		// ---------- 门店（游客可浏览） ----------
+		// 小程序审核不允许一进来就强制登录，门店与价格属于纯展示数据，放开免登录
+		r.Get("/shops", shops.Index)
 		// 门店详情：仅审核通过且营业中，未上线的门店按不存在处理
-		memberAuth.Get("/shops/{id}", shops.Show)
+		r.Get("/shops/{id}", shops.Show)
 		// 可售组合：前端据此渲染纸张/色彩/单双面与单价
-		memberAuth.Get("/shops/{id}/sellable", shops.Sellable)
+		r.Get("/shops/{id}/sellable", shops.Sellable)
 		// 轮播图：门店自有 + 全平台，仅启用
-		memberAuth.Get("/shops/{id}/banners", shops.Banners)
+		r.Get("/shops/{id}/banners", shops.Banners)
 
 		// ---------- 订单 ----------
 		memberAuth.Post("/orders", orders.Store)
