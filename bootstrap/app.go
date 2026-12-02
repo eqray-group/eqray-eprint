@@ -4,12 +4,10 @@ import (
 	"context"
 
 	contractsFoundation "github.com/goravel/framework/contracts/foundation"
-	"github.com/goravel/framework/contracts/foundation/configuration"
 	"github.com/goravel/framework/foundation"
 
 	baseMiddleware "eqray-eprint/app/modules/base/middleware"
 	"eqray-eprint/app/modules/base/types"
-	infraMiddleware "eqray-eprint/app/modules/infra/middleware"
 	payService "eqray-eprint/app/modules/pay/service"
 	printService "eqray-eprint/app/modules/print/service"
 	systemService "eqray-eprint/app/modules/system/service"
@@ -65,8 +63,8 @@ func Boot() contractsFoundation.Application {
 		WithSchedule(Schedule).
 		WithConfig(config.Boot).
 		// API 访问 / 错误日志：全局中间件，覆盖所有模块的请求
-		WithMiddleware(func(handler configuration.Middleware) {
-			handler.Append(&infraMiddleware.RequestLog{})
-		}).
+		//WithMiddleware(func(handler configuration.Middleware) {
+		//	handler.Append(&infraMiddleware.RequestLog{})
+		//}).
 		Create()
 }
