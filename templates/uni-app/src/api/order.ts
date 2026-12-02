@@ -162,6 +162,17 @@ export function payOrder(orderNo: string, form: { channelCode: string, openid?: 
 }
 
 /**
+ * 取消订单：未支付直接关单，已支付且未开始打印的发起全额退款
+ * @param orderNo 订单号
+ * @param reason 取消原因，选填
+ */
+export function cancelOrder(orderNo: string, reason?: string) {
+  return http.post<IOrderItem>(`/api/v1/client/print/orders/${orderNo}/cancel`, {
+    reason: reason ?? '',
+  })
+}
+
+/**
  * 订单状态文案
  * @param status 订单状态值
  */

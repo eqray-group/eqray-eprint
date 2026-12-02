@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { IOrderItem, IOrderLine } from '@/api/order'
 import type { PayChannel } from '@/service/payment'
-import { getOrderDetail, orderStatusText, payOrder } from '@/api/order'
+import { cancelOrder, getOrderDetail, orderStatusText, payOrder } from '@/api/order'
 import {
   availableOnlineChannels,
   defaultOnlineChannel,
@@ -90,9 +90,28 @@ function startPolling() {
     }
 
     await load()
-    if (order.value && order.value.payStatus === 2) {
+    const current = order.value
+    if (!current) {
       stopPolling()
-      uni.showToast({ title: '支付成功', icon: 'success' })
+      return
+    }
+
+    // 已退款：退款回调走完，停轮询并提示
+    if (current.orderStatus === 7) {
+      stopPolling()
+      uni.showToast({ title: '已退款', icon: 'success' })
+      return
+    }
+
+    // 已支付：后续打印状态由页面刷新即可，不必继续轮询
+    if (current.payStatus === 1) {
+      stopPolling()
+      return
+    }
+
+    // 只在「待支付」「退款中」两种状态继续等结果
+    if (current.orderStatus !== 0 && current.orderStatus !== 6) {
+      stopPolling()
     }
   }, 3000)
 }
@@ -127,6 +146,41 @@ async function handlePay() {
   }
 }
 
+/** 取消订单：待支付直接关单，已支付未打印走原路退款 */
+async function handleCancel() {
+  const current = order.value
+  if (!current) {
+    return
+  }
+
+  const paid = current.payStatus === 1
+  uni.showModal({
+    title: '取消订单',
+    content: paid
+      ? '订单已支付且尚未开始打印，取消后将原路退款，确定继续吗？'
+      : '确定取消这笔订单吗？',
+    success: async (res) => {
+      if (!res.confirm) {
+        return
+      }
+
+      try {
+        await cancelOrder(current.orderNo)
+        uni.showToast({ title: paid ? '已申请退款' : '订单已取消', icon: 'none' })
+        await load()
+        // 退款是异步回调，取消后继续轮询到「已退款」
+        if (paid) {
+          startPolling()
+        }
+      }
+      catch (err) {
+        const message = err instanceof Error ? err.message : '取消失败'
+        uni.showToast({ title: message, icon: 'none' })
+      }
+    },
+  })
+}
+
 /** 复制取件码，方便到店出示 */
 function copyPickupCode() {
   if (!order.value?.pickupCode) {
@@ -144,7 +198,8 @@ onLoad((options) => {
 })
 
 onShow(() => {
-  if (order.value && order.value.payStatus !== 2) {
+  // 从收银台或退款后返回：待支付、退款中继续轮询结果
+  if (order.value && (order.value.orderStatus === 0 || order.value.orderStatus === 6)) {
     startPolling()
   }
 })
@@ -299,11 +354,18 @@ onPullDownRefresh(async () => {
     </template>
 
     <view
-      v-if="order && order.orderStatus === 0"
-      class="fixed bottom-0 left-0 right-0 bg-white px-4 py-3 shadow"
+      v-if="order && (order.orderStatus === 0 || order.orderStatus === 1)"
+      class="fixed bottom-0 left-0 right-0 flex items-center bg-white px-4 py-3 shadow"
     >
       <view
-        class="h-11 flex items-center justify-center rounded-full bg-[#018d71] text-white"
+        class="h-11 flex items-center justify-center border border-[#d0d5dd] rounded-full px-6 text-sm text-[#475467]"
+        @click="handleCancel"
+      >
+        取消订单
+      </view>
+      <view
+        v-if="order.orderStatus === 0"
+        class="ml-3 h-11 flex flex-1 items-center justify-center rounded-full bg-[#018d71] text-white"
         :class="paying ? 'opacity-50' : ''"
         @click="handlePay"
       >
