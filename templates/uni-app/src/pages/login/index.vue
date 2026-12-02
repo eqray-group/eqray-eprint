@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { tabbarList } from '@/tabbar/config'
 import { sendSmsCode } from '@/api/login'
 import { useTokenStore } from '@/store/token'
 
@@ -10,6 +11,9 @@ definePage({
 })
 
 const tokenStore = useTokenStore()
+
+/** 登录成功后要回到的页面，由拦截器带过来 */
+const redirect = ref('')
 
 const form = reactive({ mobile: '', code: '' })
 const agreed = ref(false)
@@ -64,7 +68,28 @@ async function handleSend() {
   }
 }
 
-// 登录：手机号未注册时后端自动创建会员，成功后回到首页
+/**
+ * 登录成功后的跳转：有来源页就回去，tabbar 页面必须用 switchTab（且不能带参数），
+ * 没有来源页时回首页
+ */
+function goAfterLogin() {
+  const target = redirect.value
+  if (!target) {
+    uni.reLaunch({ url: '/pages/index/index' })
+    return
+  }
+
+  const basePath = target.split('?')[0]
+  const isTabbar = tabbarList.some(item => `/${item.pagePath}` === basePath)
+  if (isTabbar) {
+    uni.switchTab({ url: basePath })
+    return
+  }
+
+  uni.reLaunch({ url: target })
+}
+
+// 登录：手机号未注册时后端自动创建会员，成功后回到来源页
 async function handleLogin() {
   if (!agreed.value) {
     uni.showToast({ title: '请先阅读并同意用户协议', icon: 'none' })
@@ -85,7 +110,7 @@ async function handleLogin() {
   submitting.value = true
   try {
     await tokenStore.login({ mobile: form.mobile, code: form.code })
-    uni.reLaunch({ url: '/pages/index/index' })
+    goAfterLogin()
   }
   catch {
     // 错误提示已由 http 层统一弹出
@@ -94,6 +119,13 @@ async function handleLogin() {
     submitting.value = false
   }
 }
+
+onLoad((options) => {
+  // 拦截器跳过来时会带 redirect，登录成功后回到原页面
+  if (options?.redirect) {
+    redirect.value = decodeURIComponent(options.redirect)
+  }
+})
 
 onUnmounted(() => {
   if (timer) {

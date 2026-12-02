@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { IMemberCard } from '@/api/member'
 import { getMyCard } from '@/api/member'
+import { loginPageUrl } from '@/router/config'
 import { useTokenStore } from '@/store/token'
 import { useUserStore } from '@/store/user'
 
@@ -10,15 +11,24 @@ definePage({
   },
 })
 
+const REDIRECT_ME = '/pages/me/me'
+
 const userStore = useUserStore()
 const tokenStore = useTokenStore()
 
 const card = ref<IMemberCard | null>(null)
 
+/** 是否已登录：未登录时本页只展示登录入口，不请求会员接口 */
+const logged = computed(() => tokenStore.hasLogin)
+
 const nickname = computed(() => userStore.userInfo.nickname || '易云印用户')
 
-// 手机号打码展示，未绑定时给出提示
+// 手机号打码展示，未登录或未绑定时给出提示
 const mobileText = computed(() => {
+  if (!logged.value) {
+    return '登录后查看订单与钱包'
+  }
+
   const mobile = userStore.userInfo.mobile || ''
   if (mobile.length !== 11) {
     return '未绑定手机号'
@@ -54,8 +64,13 @@ const cardNoText = computed(() => {
   return cardNo.length > 4 ? `**** ${cardNo.slice(-4)}` : cardNo
 })
 
-// 拉取会员卡：未发卡时后端返回业务错误，按无卡处理即可
+// 拉取会员卡：未登录不请求，未发卡时后端返回业务错误，按无卡处理即可
 async function loadCard() {
+  if (!logged.value) {
+    card.value = null
+    return
+  }
+
   try {
     card.value = await getMyCard()
   }
@@ -64,17 +79,32 @@ async function loadCard() {
   }
 }
 
+// 去登录，登录后回到本页
+function goLogin() {
+  uni.navigateTo({ url: loginPageUrl(REDIRECT_ME) })
+}
+
+// 需要登录的动作：未登录先去登录页
+function requireLogin(path: string): boolean {
+  if (logged.value) {
+    return true
+  }
+
+  uni.navigateTo({ url: loginPageUrl(path) })
+  return false
+}
+
 // 进入订单列表
 function goOrders() {
-  uni.navigateTo({ url: '/pages/order/index' })
+  requireLogin('/pages/order/index')
 }
 
 // 进入钱包
 function goWallet() {
-  uni.navigateTo({ url: '/pages/wallet/index' })
+  requireLogin('/pages/wallet/index')
 }
 
-// 退出登录：确认后清本地令牌并回到登录页
+// 退出登录：确认后清本地令牌并回到首页
 function handleLogout() {
   uni.showModal({
     title: '退出登录',
@@ -84,13 +114,14 @@ function handleLogout() {
         return
       }
       await tokenStore.logout()
-      uni.reLaunch({ url: '/pages/login/index' })
+      card.value = null
+      uni.switchTab({ url: '/pages/index/index' })
     },
   })
 }
 
 onShow(() => {
-  // 后台改卡后回来能立刻看到新的折扣
+  // 后台改卡后回来能立刻看到新的折扣；登录态变化也会在这里刷新
   loadCard()
 })
 </script>
@@ -104,13 +135,20 @@ onShow(() => {
           class="h-14 w-14 rounded-full bg-white"
           mode="aspectFill"
         />
-        <view class="ml-3">
+        <view class="ml-3 flex-1">
           <view class="text-lg text-white font-bold">
-            {{ nickname }}
+            {{ logged ? nickname : '未登录' }}
           </view>
           <view class="mt-1 text-xs text-white/80">
             {{ mobileText }}
           </view>
+        </view>
+        <view
+          v-if="!logged"
+          class="h-8 flex items-center rounded-full bg-white px-4 text-sm text-[#018d71]"
+          @click="goLogin"
+        >
+          登录 / 注册
         </view>
       </view>
     </view>
@@ -120,18 +158,21 @@ onShow(() => {
         <view class="flex items-center justify-between">
           <view>
             <view class="text-sm text-[#101828] font-medium">
-              {{ card ? card.cardName : '暂无会员卡' }}
+              {{ card ? card.cardName : (logged ? '暂无会员卡' : '会员卡') }}
             </view>
             <view class="mt-1 text-xs text-[#98a2b3]">
-              {{ card ? validText : '打印结算按原价计费' }}
+              {{ logged ? (card ? validText : '打印结算按原价计费') : '登录后查看会员折扣' }}
             </view>
           </view>
           <view class="text-right">
-            <view class="text-xl text-[#018d71] font-bold">
+            <view v-if="logged" class="text-xl text-[#018d71] font-bold">
               {{ discountText }}
             </view>
             <view v-if="card" class="mt-1 text-xs text-[#98a2b3]">
               {{ cardNoText }}
+            </view>
+            <view v-else-if="!logged" class="text-sm text-[#018d71]" @click="goLogin">
+              去登录
             </view>
           </view>
         </view>
@@ -149,7 +190,7 @@ onShow(() => {
         </view>
       </view>
 
-      <view class="mt-4 overflow-hidden rounded-xl bg-white">
+      <view v-if="logged" class="mt-4 overflow-hidden rounded-xl bg-white">
         <view class="flex items-center justify-between px-4 py-4" @click="handleLogout">
           <text class="text-sm text-[#d92d20]">退出登录</text>
           <text class="text-sm text-[#c0c6d1]">›</text>

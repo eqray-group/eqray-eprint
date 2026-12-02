@@ -69,8 +69,21 @@ H5 与小程序统一走 **手机号 + 短信验证码**：
 | 钱包 | `pages/wallet/index` | 余额、收支流水、充值（快捷金额 + 自定义） |
 | 我的 | `pages/me/me` | 会员卡与折扣、昵称/手机号、订单与钱包入口、退出登录 |
 
-未登录时统一由 `src/router/interceptor.ts`（跳转）与 `src/router/permission.ts`（H5 直连）
-拦回登录页，白名单在 `src/router/config.ts` 的 `EXCLUDE_LOGIN_PATH_LIST`。
+### 游客浏览与按需登录
+
+小程序审核不允许「一进来就强制登录」，因此登录是**按需触发**的：
+
+| 页面 | 未登录 | 说明 |
+| --- | --- | --- |
+| 首页 `pages/index/index` | 可浏览 | 门店列表、距离排序不依赖登录 |
+| 门店详情 `pages/shop/detail` | 可浏览 | 门店信息、价格表、导航 |
+| 我的 `pages/me/me` | 可进入 | 展示「未登录 + 登录/注册」入口，不请求会员接口 |
+| 下单 / 订单 / 钱包 | 拦截到登录页 | 登录成功后自动回到原页面（`?redirect=`） |
+
+- 白名单在 `src/router/config.ts` 的 `EXCLUDE_LOGIN_PATH_LIST`，新增公开页要登记；
+- 拦截在 `src/router/interceptor.ts`（navigateTo/switchTab 等）与 `src/router/permission.ts`（H5 地址栏直连），
+  登录页会读 `redirect` 参数，tabbar 页面用 `switchTab` 回跳、其余用 `reLaunch`；
+- 后端对应放开 `GET /client/print/shops*`（列表、详情、可售组合、轮播），只有下单、订单、钱包接口要求会员令牌。
 
 ## 关键约定
 

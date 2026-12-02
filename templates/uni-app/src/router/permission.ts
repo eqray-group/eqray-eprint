@@ -7,9 +7,9 @@ export const permission = {
     router.beforeEach((to, from, next) => {
       const path = to.path
 
-      // 未登录时只允许访问白名单页面，其余一律打回登录页
+      // 未登录时只允许访问白名单页面（首页、门店详情、我的），其余打回登录页并记住来源
       if (!isPublicPath(path) && !useTokenStore().hasLogin) {
-        next(LOGIN_PAGE)
+        next({ path: LOGIN_PAGE, query: { redirect: to.fullPath } })
         return
       }
 

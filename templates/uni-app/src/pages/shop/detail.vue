@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { IBannerItem, ISellableCombo, IShopDetail } from '@/api/shop'
 import { getShopBanners, getShopDetail, getShopSellable } from '@/api/shop'
+import { loginPageUrl } from '@/router/config'
+import { useTokenStore } from '@/store/token'
 import { describeBusinessHours, distanceMeters, formatDistance, hasCoordinate } from '@/utils/geo'
 
 definePage({
@@ -16,6 +18,8 @@ const PRICE_MODES = [
   { colorType: 'color', printMode: 'single', label: '彩色单面' },
   { colorType: 'color', printMode: 'double', label: '彩色双面' },
 ]
+
+const tokenStore = useTokenStore()
 
 const shopId = ref('')
 const shop = ref<IShopDetail | null>(null)
@@ -138,16 +142,20 @@ function openMap() {
   })
 }
 
-/** 进入下单页 */
+/** 进入下单页：未登录先去登录，登录后直接回到下单页 */
 function goCreate() {
   const current = shop.value
   if (!current) {
     return
   }
 
-  uni.navigateTo({
-    url: `/pages/print/create?shopId=${current.id}&shopName=${encodeURIComponent(current.name)}`,
-  })
+  const url = `/pages/print/create?shopId=${current.id}&shopName=${encodeURIComponent(current.name)}`
+  if (!tokenStore.hasLogin) {
+    uni.navigateTo({ url: loginPageUrl(url) })
+    return
+  }
+
+  uni.navigateTo({ url })
 }
 
 onLoad((options) => {

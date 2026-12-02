@@ -6,7 +6,7 @@
 import { getTabbarRedirectPath, tabbarStore } from '@/tabbar/store'
 import { useTokenStore } from '@/store/token'
 import { getLastPage, parseUrlToObj } from '@/utils/index'
-import { isPublicPath, LOGIN_PAGE } from './config'
+import { isPublicPath, loginPageUrl } from './config'
 
 export const FG_LOG_ENABLE = false
 
@@ -46,12 +46,12 @@ export const navigateToInterceptor = {
     //   path = url
     // }
 
-    // 登录拦截：白名单之外的页面在未登录时统一回到登录页
+    // 登录拦截：白名单之外的页面在未登录时才拦，并带上原地址，登录后可回到该页
     if (!isPublicPath(path)) {
       const tokenStore = useTokenStore()
       if (!tokenStore.hasLogin) {
         FG_LOG_ENABLE && console.log('路由拦截器: 未登录，拦截 ->', path)
-        uni.reLaunch({ url: LOGIN_PAGE })
+        uni.reLaunch({ url: loginPageUrl(url) })
         return false
       }
     }
