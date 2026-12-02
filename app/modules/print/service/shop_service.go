@@ -101,6 +101,20 @@ func (s *ShopService) Detail(ctx context.Context, id types.ID) (*model.PrintShop
 	return shop, nil
 }
 
+// DetailOpen 返回可下单门店详情：未审核通过或已停业的门店按「不存在」处理，
+// 避免会员端通过 ID 窥探还没上线的门店；参数 id 为门店 ID。
+func (s *ShopService) DetailOpen(ctx context.Context, id types.ID) (*model.PrintShopModel, error) {
+	shop, err := s.Detail(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if shop.AuditStatus != printEnums.AuditStatusApproved || shop.Status != printEnums.StatusEnabled {
+		return nil, baseErrs.New(printErrs.ShopNotExists, id)
+	}
+
+	return shop, nil
+}
+
 // Create 新增门店，审核状态默认为待审核，需平台审核通过后才可接单。
 func (s *ShopService) Create(ctx context.Context, in ShopInput) (types.ID, error) {
 	if err := validateShopInput(in); err != nil {

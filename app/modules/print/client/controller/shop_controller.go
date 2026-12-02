@@ -35,6 +35,21 @@ func (c *ShopController) Index(ctx http.Context) http.Response {
 	return result.Success(ctx, list)
 }
 
+// Show 返回门店详情：仅审核通过且营业中的门店可见。
+func (c *ShopController) Show(ctx http.Context) http.Response {
+	id, err := param.PathID(ctx)
+	if err != nil {
+		return result.Fail(ctx, err)
+	}
+
+	shop, err := c.shops.DetailOpen(ctx.Context(), id)
+	if err != nil {
+		return result.Fail(ctx, err)
+	}
+
+	return result.Success(ctx, shop)
+}
+
 // Sellable 返回门店当前可下单的参数组合与单价。
 // 组合 = 启用价格 ∩ 启用打印机能力，前端据此渲染纸张/色彩/单双面选项。
 func (c *ShopController) Sellable(ctx http.Context) http.Response {

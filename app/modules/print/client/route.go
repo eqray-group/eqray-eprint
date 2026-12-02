@@ -30,6 +30,8 @@ func Register() {
 
 		// ---------- 门店 ----------
 		memberAuth.Get("/shops", shops.Index)
+		// 门店详情：仅审核通过且营业中，未上线的门店按不存在处理
+		memberAuth.Get("/shops/{id}", shops.Show)
 		// 可售组合：前端据此渲染纸张/色彩/单双面与单价
 		memberAuth.Get("/shops/{id}/sellable", shops.Sellable)
 		// 轮播图：门店自有 + 全平台，仅启用
