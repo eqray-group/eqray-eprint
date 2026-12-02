@@ -57,20 +57,18 @@ func Register() {
 			Delete("/shops/{id}/staffs/{staffId}", shops.StaffDestroy)
 
 		// ---------- 设备 ----------
+		// 设备只由客户端登录后自动登记，后台不提供新增入口
 		perm("print:device:list").Get("/devices", devices.Index)
 		perm("print:device:list").Get("/devices/{id}", devices.Show)
-		perm("print:device:create").Middleware(operate("打印管理", "新增打印设备")).
-			Post("/devices", devices.Store)
 		perm("print:device:update").Middleware(operate("打印管理", "编辑打印设备")).
 			Put("/devices/{id}", devices.Update)
 		perm("print:device:delete").Middleware(operate("打印管理", "删除打印设备")).
 			Delete("/devices/{id}", devices.Destroy)
 
 		// ---------- 打印机 ----------
+		// 打印机只由客户端上报，后台仅调整能力与启停
 		perm("print:printer:list").Get("/printers", printers.Index)
 		perm("print:printer:list").Get("/printers/{id}", printers.Show)
-		perm("print:printer:create").Middleware(operate("打印管理", "新增打印机")).
-			Post("/printers", printers.Store)
 		perm("print:printer:update").Middleware(operate("打印管理", "编辑打印机")).
 			Put("/printers/{id}", printers.Update)
 		perm("print:printer:delete").Middleware(operate("打印管理", "停用打印机")).

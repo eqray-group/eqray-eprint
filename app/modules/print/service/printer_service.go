@@ -86,38 +86,6 @@ func (s *PrinterService) Detail(ctx context.Context, id types.ID) (*model.PrintP
 	return printer, nil
 }
 
-// Create 登记打印机；同一设备下 system_name 唯一（队列名是静默打印的唯一依据）。
-func (s *PrinterService) Create(ctx context.Context, in PrinterInput) (types.ID, error) {
-	normalized, err := s.validate(ctx, in)
-	if err != nil {
-		return 0, err
-	}
-
-	printer := &model.PrintPrinterModel{
-		PrintShopID:   normalized.PrintShopID,
-		DeviceID:      normalized.DeviceID,
-		Name:          normalized.Name,
-		SystemName:    normalized.SystemName,
-		Model:         normalized.Model,
-		PaperTypes:    normalized.PaperTypes,
-		ColorSupport:  normalized.ColorSupport,
-		DuplexSupport: normalized.DuplexSupport,
-		Status:        normalized.Status,
-		Remark:        normalized.Remark,
-	}
-	printer.ID = support.NewID()
-
-	if err := s.printers.Create(ctx, printer); err != nil {
-		if support.IsDuplicate(err) {
-			return 0, baseErrs.New(printErrs.PrinterNameExists, normalized.SystemName)
-		}
-
-		return 0, err
-	}
-
-	return printer.ID, nil
-}
-
 // Update 编辑打印机配置与能力；改能力会影响已下单但未打印的任务，需谨慎。
 func (s *PrinterService) Update(ctx context.Context, id types.ID, in PrinterInput) error {
 	printer, err := s.Detail(ctx, id)

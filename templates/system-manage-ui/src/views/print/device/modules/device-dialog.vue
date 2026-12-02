@@ -1,20 +1,28 @@
-<!-- 设备新增 / 编辑：设备编码是客户端机器指纹，创建后不可改 -->
+<!-- 设备编辑：设备由客户端登录时自动登记，后台只能改名称、归属门店与启停 -->
 <template>
   <ElDialog
     v-model="dialogVisible"
-    :title="deviceId ? '编辑设备' : '新增设备'"
+    title="编辑设备"
     width="560px"
     align-center
     :close-on-click-modal="false"
   >
+    <ElAlert
+      type="info"
+      :closable="false"
+      show-icon
+      title="设备由客户端登录后自动登记，设备编码不可修改"
+      class="mb-4"
+    />
+
     <ElForm ref="formRef" :model="form" :rules="rules" label-width="110px">
+      <ElFormItem label="设备编码">
+        <ElInput :model-value="form.code" disabled placeholder="客户端机器指纹" />
+      </ElFormItem>
       <ElFormItem label="所属门店" prop="printShopId">
         <ElSelect v-model="form.printShopId" class="w-full" filterable placeholder="请选择门店">
           <ElOption v-for="shop in shops" :key="shop.id" :label="shop.name" :value="shop.id" />
         </ElSelect>
-      </ElFormItem>
-      <ElFormItem label="设备编码" prop="code">
-        <ElInput v-model="form.code" :disabled="!!deviceId" placeholder="客户端机器指纹，全局唯一" maxlength="128" />
       </ElFormItem>
       <ElFormItem label="设备名称">
         <ElInput v-model="form.name" placeholder="留空自动生成" maxlength="64" />
@@ -43,14 +51,15 @@
 <script setup lang="ts">
   import { ElMessage } from 'element-plus'
   import type { FormInstance, FormRules } from 'element-plus'
-  import { fetchCreatePrintDevice, fetchGetPrintDevice, fetchUpdatePrintDevice } from '@/api/print/device'
+  import { fetchGetPrintDevice, fetchUpdatePrintDevice } from '@/api/print/device'
   import { fetchGetPrintShopList } from '@/api/print/shop'
 
   defineOptions({ name: 'PrintDeviceDialog' })
 
   interface Props {
     visible: boolean
-    deviceId: string | null
+    /** 必填：设备只支持编辑，新增由客户端登记 */
+    deviceId: string
   }
   interface Emits {
     (e: 'update:visible', value: boolean): void
@@ -78,10 +87,10 @@
   })
 
   const rules: FormRules = {
-    printShopId: [{ required: true, message: '请选择所属门店', trigger: 'change' }],
-    code: [{ required: true, message: '请输入设备编码', trigger: 'blur' }]
+    printShopId: [{ required: true, message: '请选择所属门店', trigger: 'change' }]
   }
 
+  // 打开弹窗：加载门店选项并回填设备详情
   watch(
     () => props.visible,
     async (visible) => {
@@ -98,26 +107,25 @@
         }
       }
 
-      if (props.deviceId) {
-        try {
-          const detail = await fetchGetPrintDevice(props.deviceId)
-          Object.assign(form, {
-            code: detail.code,
-            printShopId: detail.printShopId,
-            name: detail.name,
-            status: detail.status,
-            remark: detail.remark
-          })
-        } catch {
-          dialogVisible.value = false
-          return
-        }
+      try {
+        const detail = await fetchGetPrintDevice(props.deviceId)
+        Object.assign(form, {
+          code: detail.code,
+          printShopId: detail.printShopId,
+          name: detail.name,
+          status: detail.status,
+          remark: detail.remark
+        })
+      } catch {
+        dialogVisible.value = false
+        return
       }
 
       nextTick(() => formRef.value?.clearValidate())
     }
   )
 
+  // 保存：只走编辑接口，设备编码不参与提交
   const handleSubmit = async (): Promise<void> => {
     if (!formRef.value) return
 
@@ -126,11 +134,7 @@
 
     submitting.value = true
     try {
-      if (props.deviceId) {
-        await fetchUpdatePrintDevice(props.deviceId, { ...form })
-      } else {
-        await fetchCreatePrintDevice({ ...form })
-      }
+      await fetchUpdatePrintDevice(props.deviceId, { ...form })
       ElMessage.success('保存成功')
       dialogVisible.value = false
       emit('success')

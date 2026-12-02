@@ -97,6 +97,10 @@ func (s *DeviceService) Register(ctx context.Context, userID, shopID types.ID, c
 			LastLoginUserID: userID,
 		}
 		device.ID = support.NewID()
+		// 登记即视为一次心跳：写库时带上时间，否则 last_heartbeat_at 为 NULL，
+		// 离线任务永远匹配不到这条记录，设备会一直显示在线
+		now := types.Now()
+		device.LastHeartbeatAt = &now
 
 		if err := s.devices.Create(ctx, device); err != nil {
 			if support.IsDuplicate(err) {
@@ -105,9 +109,6 @@ func (s *DeviceService) Register(ctx context.Context, userID, shopID types.ID, c
 
 			return nil, err
 		}
-
-		now := types.Now()
-		device.LastHeartbeatAt = &now
 
 		return device, nil
 	}
@@ -145,36 +146,6 @@ func (s *DeviceService) Heartbeat(ctx context.Context, deviceID types.ID, userID
 	}
 
 	return s.devices.UpdateHeartbeat(ctx, deviceID, ip, version, userID)
-}
-
-// Create 后台新增设备（不经过客户端登记，用于预录设备）。
-func (s *DeviceService) Create(ctx context.Context, code string, in DeviceInput) (types.ID, error) {
-	code = strings.TrimSpace(code)
-	if code == "" {
-		return 0, baseErrs.WithMsg(baseErrs.BadRequest, "设备编码不能为空")
-	}
-	if _, err := s.shops.Detail(ctx, in.PrintShopID); err != nil {
-		return 0, err
-	}
-
-	device := &model.PrintDeviceModel{
-		PrintShopID: in.PrintShopID,
-		Code:        code,
-		Name:        defaultDeviceName(in.Name, code),
-		Status:      in.Status,
-		Remark:      strings.TrimSpace(in.Remark),
-	}
-	device.ID = support.NewID()
-
-	if err := s.devices.Create(ctx, device); err != nil {
-		if support.IsDuplicate(err) {
-			return 0, baseErrs.New(printErrs.DeviceCodeExists, code)
-		}
-
-		return 0, err
-	}
-
-	return device.ID, nil
 }
 
 // Update 编辑设备名称、状态与归属门店。

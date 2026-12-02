@@ -45,7 +45,13 @@
   })
 
   const formItems = computed(() => [
-    { label: '设备名称', key: 'keyword', type: 'input', placeholder: '名称 / 编码', clearable: true },
+    {
+      label: '设备名称',
+      key: 'keyword',
+      type: 'input',
+      placeholder: '名称 / 编码',
+      clearable: true
+    },
     {
       label: '所属门店',
       key: 'printShopId',

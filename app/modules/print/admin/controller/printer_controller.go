@@ -66,21 +66,6 @@ func (c *PrinterController) Show(ctx http.Context) http.Response {
 	return result.Success(ctx, printer)
 }
 
-// Store 登记打印机并配置能力。
-func (c *PrinterController) Store(ctx http.Context) http.Response {
-	var req request.PrinterSaveRequest
-	if err := param.Bind(ctx, &req); err != nil {
-		return result.Fail(ctx, err)
-	}
-
-	id, err := c.service.Create(ctx.Context(), toPrinterInput(req))
-	if err != nil {
-		return result.Fail(ctx, err)
-	}
-
-	return result.Success(ctx, map[string]any{"id": id})
-}
-
 // Update 编辑打印机与能力；能力变更会影响后续任务路由。
 func (c *PrinterController) Update(ctx http.Context) http.Response {
 	id, err := param.PathID(ctx)

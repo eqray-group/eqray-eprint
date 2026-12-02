@@ -1,4 +1,4 @@
-<!-- 打印机：一条记录 = 某台设备上的一个 Windows 打印队列 -->
+<!-- 打印机：一条记录 = 某台设备上的一个 Windows 打印队列，由客户端上报，后台只调能力与启停 -->
 <template>
   <div class="print-printer-page art-full-height">
     <PrinterSearch v-model="searchForm" @search="handleSearch" @reset="resetSearchParams" />
@@ -6,9 +6,9 @@
     <ElCard class="art-table-card">
       <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
         <template #left>
-          <ElButton v-if="hasAuth('print:printer:create')" type="primary" @click="openDialog(null)">
-            新增打印机
-          </ElButton>
+          <span class="text-xs text-g-500">
+            打印机由客户端勾选上报，后台不支持新增，只能调整能力与启停
+          </span>
         </template>
       </ArtTableHeader>
 
@@ -22,7 +22,11 @@
       >
       </ArtTable>
 
-      <PrinterDialog v-model:visible="dialogVisible" :printer-id="currentId" @success="refreshData" />
+      <PrinterDialog
+        v-model:visible="dialogVisible"
+        :printer-id="currentId"
+        @success="refreshData"
+      />
     </ElCard>
   </div>
 </template>
@@ -42,8 +46,11 @@
 
   const { hasAuth } = useAuth()
 
-  const searchForm = ref<Api.Print.PrinterSearchParams>({ printShopId: undefined, deviceId: undefined })
-  const currentId = ref<string | null>(null)
+  const searchForm = ref<Api.Print.PrinterSearchParams>({
+    printShopId: undefined,
+    deviceId: undefined
+  })
+  const currentId = ref<string>('')
   const dialogVisible = ref(false)
 
   const {
@@ -106,7 +113,13 @@
           formatter: (row: PrinterItem) =>
             h('div', { class: 'flex items-center' }, [
               ...(hasAuth('print:printer:update')
-                ? [h(ArtButtonTable, { type: 'edit', text: '编辑', onClick: () => openDialog(row.id) })]
+                ? [
+                    h(ArtButtonTable, {
+                      type: 'edit',
+                      text: '编辑',
+                      onClick: () => openDialog(row.id)
+                    })
+                  ]
                 : []),
               ...(hasAuth('print:printer:delete') && row.status === 1
                 ? [h(ArtButtonTable, { type: 'delete', text: '停用', onClick: () => disable(row) })]
@@ -122,7 +135,8 @@
     getData()
   }
 
-  const openDialog = (id: string | null): void => {
+  // 打开编辑弹窗：打印机只能编辑，新增由客户端上报
+  const openDialog = (id: string): void => {
     currentId.value = id
     nextTick(() => {
       dialogVisible.value = true

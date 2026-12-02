@@ -59,7 +59,6 @@ func (r *M20261027000027SeedPrintMenus) Up() error {
 			name: "打印设备", path: "device", component: "/print/device", icon: "ri:computer-line", sort: 2,
 			buttons: [][2]string{
 				{"设备查询", "print:device:list"},
-				{"设备新增", "print:device:create"},
 				{"设备编辑", "print:device:update"},
 				{"设备删除", "print:device:delete"},
 			},
@@ -68,7 +67,6 @@ func (r *M20261027000027SeedPrintMenus) Up() error {
 			name: "打印机", path: "printer", component: "/print/printer", icon: "ri:printer-line", sort: 3,
 			buttons: [][2]string{
 				{"打印机查询", "print:printer:list"},
-				{"打印机新增", "print:printer:create"},
 				{"打印机编辑", "print:printer:update"},
 				{"打印机停用", "print:printer:delete"},
 			},

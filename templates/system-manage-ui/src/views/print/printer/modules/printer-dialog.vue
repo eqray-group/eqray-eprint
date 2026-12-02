@@ -1,8 +1,8 @@
-<!-- 打印机新增 / 编辑：能力字段直接决定会员端能选哪些参数组合 -->
+<!-- 打印机编辑：由客户端勾选上报，后台只调整能力、归属与启停 -->
 <template>
   <ElDialog
     v-model="dialogVisible"
-    :title="printerId ? '编辑打印机' : '新增打印机'"
+    title="编辑打印机"
     width="600px"
     align-center
     :close-on-click-modal="false"
@@ -11,7 +11,7 @@
       type="info"
       :closable="false"
       show-icon
-      title="能力配置决定能否接单：彩色 / 双面未勾选时，对应组合不会出现在会员端"
+      title="打印机由客户端勾选上报，后台不能新增；能力配置决定会员端能选哪些参数组合"
       class="mb-4"
     />
 
@@ -30,7 +30,11 @@
         <ElInput v-model="form.name" placeholder="如 A4 黑白 1 号机" maxlength="64" />
       </ElFormItem>
       <ElFormItem label="队列名称" prop="systemName">
-        <ElInput v-model="form.systemName" placeholder="Windows 打印队列名，客户端按此静默打印" maxlength="128" />
+        <ElInput
+          v-model="form.systemName"
+          placeholder="Windows 打印队列名，客户端按此静默打印"
+          maxlength="128"
+        />
       </ElFormItem>
       <ElFormItem label="型号">
         <ElInput v-model="form.model" maxlength="64" />
@@ -71,18 +75,15 @@
 <script setup lang="ts">
   import { ElMessage } from 'element-plus'
   import type { FormInstance, FormRules } from 'element-plus'
-  import {
-    fetchCreatePrintPrinter,
-    fetchGetPrintPrinter,
-    fetchUpdatePrintPrinter
-  } from '@/api/print/printer'
+  import { fetchGetPrintPrinter, fetchUpdatePrintPrinter } from '@/api/print/printer'
   import { fetchGetPrintDeviceList } from '@/api/print/device'
 
   defineOptions({ name: 'PrintPrinterDialog' })
 
   interface Props {
     visible: boolean
-    printerId: string | null
+    /** 必填：打印机只支持编辑，新增由客户端上报 */
+    printerId: string
   }
   interface Emits {
     (e: 'update:visible', value: boolean): void
@@ -120,6 +121,7 @@
     systemName: [{ required: true, message: '请输入 Windows 打印队列名称', trigger: 'blur' }]
   }
 
+  // 打开弹窗：加载设备选项并回填打印机详情
   watch(
     () => props.visible,
     async (visible) => {
@@ -147,31 +149,30 @@
         }
       }
 
-      if (props.printerId) {
-        try {
-          const detail = await fetchGetPrintPrinter(props.printerId)
-          Object.assign(form, {
-            deviceId: detail.deviceId,
-            name: detail.name,
-            systemName: detail.systemName,
-            model: detail.model,
-            paperTypes: detail.paperTypes,
-            colorSupport: detail.colorSupport,
-            duplexSupport: detail.duplexSupport,
-            status: detail.status,
-            remark: detail.remark
-          })
-          paperSelection.value = detail.paperTypes ? detail.paperTypes.split(',').filter(Boolean) : []
-        } catch {
-          dialogVisible.value = false
-          return
-        }
+      try {
+        const detail = await fetchGetPrintPrinter(props.printerId)
+        Object.assign(form, {
+          deviceId: detail.deviceId,
+          name: detail.name,
+          systemName: detail.systemName,
+          model: detail.model,
+          paperTypes: detail.paperTypes,
+          colorSupport: detail.colorSupport,
+          duplexSupport: detail.duplexSupport,
+          status: detail.status,
+          remark: detail.remark
+        })
+        paperSelection.value = detail.paperTypes ? detail.paperTypes.split(',').filter(Boolean) : []
+      } catch {
+        dialogVisible.value = false
+        return
       }
 
       nextTick(() => formRef.value?.clearValidate())
     }
   )
 
+  // 保存：只走编辑接口，打印机记录本身由客户端上报产生
   const handleSubmit = async (): Promise<void> => {
     if (!formRef.value) return
 
@@ -188,11 +189,7 @@
         ...form,
         paperTypes: paperSelection.value.join(',')
       }
-      if (props.printerId) {
-        await fetchUpdatePrintPrinter(props.printerId, payload)
-      } else {
-        await fetchCreatePrintPrinter(payload)
-      }
+      await fetchUpdatePrintPrinter(props.printerId, payload)
       ElMessage.success('保存成功')
       dialogVisible.value = false
       emit('success')

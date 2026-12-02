@@ -68,21 +68,6 @@ func (c *DeviceController) Show(ctx http.Context) http.Response {
 	return result.Success(ctx, device)
 }
 
-// Store 预录设备（客户端首次登录也会自动登记）。
-func (c *DeviceController) Store(ctx http.Context) http.Response {
-	var req request.DeviceSaveRequest
-	if err := param.Bind(ctx, &req); err != nil {
-		return result.Fail(ctx, err)
-	}
-
-	id, err := c.service.Create(ctx.Context(), req.Code, toDeviceInput(req))
-	if err != nil {
-		return result.Fail(ctx, err)
-	}
-
-	return result.Success(ctx, map[string]any{"id": id})
-}
-
 // Update 编辑设备。
 func (c *DeviceController) Update(ctx http.Context) http.Response {
 	id, err := param.PathID(ctx)

@@ -15,15 +15,7 @@ export function fetchGetPrintDevice(id: string) {
   })
 }
 
-// 新增设备
-export function fetchCreatePrintDevice(data: Api.Print.DeviceSaveParams) {
-  return request.post<{ id: string }>({
-    url: '/api/v1/print/devices',
-    params: data
-  })
-}
-
-// 编辑设备
+// 编辑设备（设备由客户端登记，后台不提供新增接口）
 export function fetchUpdatePrintDevice(id: string, data: Api.Print.DeviceSaveParams) {
   return request.put<null>({
     url: `/api/v1/print/devices/${id}`,

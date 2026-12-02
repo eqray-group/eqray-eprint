@@ -1,4 +1,4 @@
-<!-- 打印设备：Windows 客户端实例，客户端登录后会自动登记，这里用于预录与维护 -->
+<!-- 打印设备：Windows 客户端实例，只由客户端登录后自动登记，后台仅维护名称与启停 -->
 <template>
   <div class="print-device-page art-full-height">
     <DeviceSearch v-model="searchForm" @search="handleSearch" @reset="resetSearchParams" />
@@ -6,9 +6,9 @@
     <ElCard class="art-table-card">
       <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
         <template #left>
-          <ElButton v-if="hasAuth('print:device:create')" type="primary" @click="openDialog(null)">
-            新增设备
-          </ElButton>
+          <span class="text-xs text-g-500">
+            设备由客户端登录后自动登记，后台不支持新增，只能修改名称与启停
+          </span>
         </template>
       </ArtTableHeader>
 
@@ -49,7 +49,7 @@
     onlineStatus: undefined
   })
 
-  const currentId = ref<string | null>(null)
+  const currentId = ref<string>('')
   const dialogVisible = ref(false)
 
   const {
@@ -110,7 +110,13 @@
           formatter: (row: DeviceItem) =>
             h('div', { class: 'flex items-center' }, [
               ...(hasAuth('print:device:update')
-                ? [h(ArtButtonTable, { type: 'edit', text: '编辑', onClick: () => openDialog(row.id) })]
+                ? [
+                    h(ArtButtonTable, {
+                      type: 'edit',
+                      text: '编辑',
+                      onClick: () => openDialog(row.id)
+                    })
+                  ]
                 : []),
               ...(hasAuth('print:device:delete')
                 ? [h(ArtButtonTable, { type: 'delete', text: '删除', onClick: () => remove(row) })]
@@ -126,7 +132,8 @@
     getData()
   }
 
-  const openDialog = (id: string | null): void => {
+  // 打开编辑弹窗：设备只能编辑，新增由客户端登记
+  const openDialog = (id: string): void => {
     currentId.value = id
     nextTick(() => {
       dialogVisible.value = true
@@ -135,9 +142,13 @@
 
   const remove = async (row: DeviceItem): Promise<void> => {
     try {
-      await ElMessageBox.confirm(`确定删除设备「${row.name}」吗？其下打印机需先停用。`, '删除设备', {
-        type: 'warning'
-      })
+      await ElMessageBox.confirm(
+        `确定删除设备「${row.name}」吗？其下打印机需先停用。`,
+        '删除设备',
+        {
+          type: 'warning'
+        }
+      )
     } catch {
       return
     }

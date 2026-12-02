@@ -15,15 +15,7 @@ export function fetchGetPrintPrinter(id: string) {
   })
 }
 
-// 新增打印机
-export function fetchCreatePrintPrinter(data: Api.Print.PrinterSaveParams) {
-  return request.post<{ id: string }>({
-    url: '/api/v1/print/printers',
-    params: data
-  })
-}
-
-// 编辑打印机
+// 编辑打印机（打印机由客户端上报，后台不提供新增接口）
 export function fetchUpdatePrintPrinter(id: string, data: Api.Print.PrinterSaveParams) {
   return request.put<null>({
     url: `/api/v1/print/printers/${id}`,

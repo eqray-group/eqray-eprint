@@ -412,6 +412,15 @@ func normalizeTagInput(in *MemberTagSaveInput) error {
   定位失败（多为非 HTTPS 或用户拒绝授权）只提示，不阻断，仍可搜索或点地图。
   用户手动点选后定位回调不再覆盖其选择。
 
+### 4.14 设备与打印机的来源
+
+- 设备（`print_device`）只由客户端登录后调 `POST /api/v1/print/device/devices/register` 自动登记；
+  打印机（`print_printer`）只由客户端「上报选中」调 `/devices/{id}/printers/sync` 全量覆盖。
+- **后台不提供新增接口**：`POST /api/v1/print/devices`、`POST /api/v1/print/printers` 已移除，
+  前端设备页、打印机页也没有新增入口，只保留编辑、启停与删除。
+- 后台可改的是名称、归属、备注与能力；改能力只影响会员端可选组合，
+  下一次客户端上报会按客户端勾选覆盖能力值，后台改动不会反向同步回客户端。
+
 ---
 
 ## 5. 后端模板
