@@ -114,6 +114,7 @@ type OrderService struct {
 	capability *CapabilityService
 	shops      *ShopService
 	payments   *payService.PaymentService
+	socials    *repository.MemberSocialReader
 }
 
 // NewOrderService 构造订单服务。
@@ -126,6 +127,7 @@ func NewOrderService() *OrderService {
 		capability: NewCapabilityService(),
 		shops:      NewShopService(),
 		payments:   payService.NewPaymentService(),
+		socials:    repository.NewMemberSocialReader(),
 	}
 }
 
@@ -526,6 +528,15 @@ func (s *OrderService) pay(ctx context.Context, in CreateOrderInput, order *mode
 		return nil, baseErrs.WithMsg(baseErrs.BadRequest, "订单金额异常，请重新下单")
 	}
 
+	// 微信渠道没传 openid 时用会员绑定记录兜底：
+	// 前端只做短信登录，拿不到 openid，但小程序支付必须要有
+	openID := strings.TrimSpace(in.OpenID)
+	if openID == "" && strings.HasPrefix(in.ChannelCode, "wechat") {
+		if bound, err := s.socials.WechatOpenID(ctx, in.MemberID); err == nil {
+			openID = bound
+		}
+	}
+
 	result, err := s.payments.Create(ctx, payService.CreatePaymentInput{
 		MemberID:    in.MemberID,
 		BizType:     payEnums.BizTypePrintOrder,
@@ -533,7 +544,7 @@ func (s *OrderService) pay(ctx context.Context, in CreateOrderInput, order *mode
 		Amount:      order.PayAmount,
 		ChannelCode: in.ChannelCode,
 		Description: "打印订单 " + order.OrderNo,
-		OpenID:      in.OpenID,
+		OpenID:      openID,
 		ClientIP:    in.ClientIP,
 	})
 	if err != nil {
