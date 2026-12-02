@@ -41,5 +41,7 @@ func Register() {
 		memberAuth.Get("/orders/{orderNo}", orders.Show)
 		// 未支付订单重新发起支付
 		memberAuth.Post("/orders/{orderNo}/pay", orders.Pay)
+		// 会员取消：未支付直接关单，已支付未打印发起全额退款
+		memberAuth.Post("/orders/{orderNo}/cancel", orders.Cancel)
 	})
 }

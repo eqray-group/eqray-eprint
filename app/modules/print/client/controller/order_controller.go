@@ -92,6 +92,32 @@ func (c *OrderController) Pay(ctx http.Context) http.Response {
 	return result.Success(ctx, out)
 }
 
+// Cancel 会员取消订单：未支付直接关单，已支付未打印发起全额退款。
+// 入参：路径 orderNo、可选 reason；返回取消后的订单。
+func (c *OrderController) Cancel(ctx http.Context) http.Response {
+	orderNo := ctx.Request().Route("orderNo")
+	if orderNo == "" {
+		return result.Fail(ctx, baseErrs.WithMsg(baseErrs.BadRequest, "订单号不能为空"))
+	}
+
+	var req request.CancelOrderRequest
+	if err := param.Bind(ctx, &req); err != nil {
+		return result.Fail(ctx, err)
+	}
+
+	order, err := c.service.Cancel(
+		ctx.Context(),
+		support.MemberID(ctx.Context()),
+		orderNo,
+		req.Reason,
+	)
+	if err != nil {
+		return result.Fail(ctx, err)
+	}
+
+	return result.Success(ctx, order)
+}
+
 // Index 分页查询本人订单。
 func (c *OrderController) Index(ctx http.Context) http.Response {
 	page, err := param.FromQuery(ctx)

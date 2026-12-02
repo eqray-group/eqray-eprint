@@ -224,6 +224,47 @@ func (s *OrderService) PayOrder(ctx context.Context, memberID types.ID, orderNo,
 	}, order)
 }
 
+// Cancel 会员取消自己的订单：未支付直接关单，已付款但还没开始打印的发起全额退款；
+// 已进入打印的订单不允许自助取消，避免打印机已经出纸却退钱。
+// 参数 memberID 为当前会员，orderNo 为订单号，reason 为取消原因（可为空）。
+func (s *OrderService) Cancel(ctx context.Context, memberID types.ID, orderNo, reason string) (*model.PrintOrderModel, error) {
+	order, err := s.orders.FindByNo(ctx, orderNo)
+	if err != nil {
+		return nil, err
+	}
+	if order == nil || order.MemberUserID != memberID {
+		return nil, baseErrs.New(printErrs.OrderNotExists, orderNo)
+	}
+
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		reason = "会员取消订单"
+	}
+
+	switch order.OrderStatus {
+	case printEnums.OrderStatusUnpaid:
+		// 未支付：直接关单，并取消已生成的打印任务（此时尚未派发）
+		if err := s.orders.UpdateStatus(ctx, order.ID, printEnums.OrderStatusCanceled, map[string]any{
+			"cancel_time":   types.Now(),
+			"cancel_reason": truncateText(reason, 255),
+		}); err != nil {
+			return nil, err
+		}
+		if err := s.items.CancelByOrder(ctx, order.ID); err != nil {
+			return nil, err
+		}
+	case printEnums.OrderStatusPending:
+		// 已支付、客户端还没拉取任务：发起全额退款，最终状态由退款回调推进
+		if err := s.Refund(ctx, order.ID, reason, 0); err != nil {
+			return nil, err
+		}
+	default:
+		return nil, baseErrs.WithMsg(baseErrs.BadRequest, "订单已开始打印，无法取消，请联系门店处理")
+	}
+
+	return s.orders.FindByID(ctx, order.ID)
+}
+
 // OnPaid 是支付成功回调：把订单置为已支付并转「待打印」。
 // bizType 非 print_order 时直接返回，支付模块只负责通知，不认识打印业务。
 func (s *OrderService) OnPaid(ctx context.Context, bizType string, bizID types.ID) error {

@@ -62,3 +62,18 @@ func (r *PayOrderRequest) Rules(ctx http.Context) map[string]any {
 func (r *PayOrderRequest) Messages(ctx http.Context) map[string]string {
 	return map[string]string{"channelCode.in": "支付方式不支持"}
 }
+
+// CancelOrderRequest 是会员取消订单的入参；reason 选填，未填时用默认文案。
+type CancelOrderRequest struct {
+	Reason string `form:"reason" json:"reason"`
+}
+
+// Rules 返回校验规则。
+func (r *CancelOrderRequest) Rules(ctx http.Context) map[string]any {
+	return map[string]any{"reason": "max:64"}
+}
+
+// Messages 覆盖默认提示。
+func (r *CancelOrderRequest) Messages(ctx http.Context) map[string]string {
+	return map[string]string{"reason.max": "取消原因最多 64 个字"}
+}
