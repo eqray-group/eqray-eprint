@@ -24,6 +24,12 @@ export interface ISellableCombo {
   printerName: string
 }
 
+/** 门店详情：仅审核通过且营业中的门店可查 */
+export interface IShopDetail extends IShopItem {
+  auditStatus: number
+  remark: string
+}
+
 /** 门店轮播图 */
 export interface IBannerItem {
   id: string
@@ -40,6 +46,14 @@ export interface IBannerItem {
  */
 export function getShopList() {
   return http.get<IShopItem[]>('/api/v1/client/print/shops')
+}
+
+/**
+ * 门店详情：未审核通过或已停业的门店会返回「门店不存在」
+ * @param shopId 门店 ID
+ */
+export function getShopDetail(shopId: string) {
+  return http.get<IShopDetail>(`/api/v1/client/print/shops/${shopId}`)
 }
 
 /**

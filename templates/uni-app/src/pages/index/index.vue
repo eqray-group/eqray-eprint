@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { IShopItem } from '@/api/shop'
 import { getShopList } from '@/api/shop'
+import { describeBusinessHours, distanceMeters, formatDistance, hasCoordinate } from '@/utils/geo'
 
 definePage({
   type: 'home',
@@ -11,35 +12,82 @@ definePage({
   },
 })
 
-const shops = ref<IShopItem[]>([])
+/** 门店 + 与当前位置的距离（米），拿不到位置时为 null */
+interface IShopWithDistance extends IShopItem {
+  distance: number | null
+}
+
+const shops = ref<IShopWithDistance[]>([])
 const loading = ref(false)
+const locating = ref(false)
+/** 当前定位，失败时为 null；排序与距离展示都依赖它 */
+const location = ref<{ latitude: number, longitude: number } | null>(null)
 
-// 营业时间文案：JSON 时段转「09:00-21:00」，为空或异常时按全天营业展示
-function describeHours(raw?: string | null): string {
-  if (!raw) {
-    return '全天营业'
-  }
+/** 店铺首字，作为无封面图时的占位 */
+function firstChar(name: string): string {
+  return name ? name.slice(0, 1) : '店'
+}
 
-  try {
-    const slots = JSON.parse(raw) as { start: string, end: string }[]
-    if (!Array.isArray(slots) || slots.length === 0) {
-      return '全天营业'
+/** 距离文案 */
+function distanceText(shop: IShopWithDistance): string {
+  return shop.distance === null ? '' : formatDistance(shop.distance)
+}
+
+/** 按距离升序，没有坐标或没有定位的门店排在后面（按名称） */
+const sortedShops = computed(() => {
+  return [...shops.value].sort((a, b) => {
+    if (a.distance !== null && b.distance !== null) {
+      return a.distance - b.distance
     }
-    return slots.map(slot => `${slot.start}-${slot.end}`).join(' / ')
+    if (a.distance !== null) {
+      return -1
+    }
+    if (b.distance !== null) {
+      return 1
+    }
+    return a.name.localeCompare(b.name)
+  })
+})
+
+/** 获取当前位置：用户拒绝授权或浏览器不支持时静默降级为不排序 */
+async function locate() {
+  locating.value = true
+  try {
+    const res = await uni.getLocation({ type: 'gcj02' })
+    location.value = { latitude: res.latitude, longitude: res.longitude }
   }
   catch {
-    return '全天营业'
+    location.value = null
+  }
+  finally {
+    locating.value = false
   }
 }
 
-// 门店首字，作为无封面图时的占位
-const firstChar = (name: string): string => (name ? name.slice(0, 1) : '店')
+/** 按当前定位给门店补距离 */
+function applyDistance(list: IShopItem[]): IShopWithDistance[] {
+  const origin = location.value
+  return list.map((shop) => {
+    if (!origin || !hasCoordinate(shop.latitude, shop.longitude)) {
+      return { ...shop, distance: null }
+    }
 
-// 加载门店列表：只返回审核通过且营业中的门店
+    return {
+      ...shop,
+      distance: distanceMeters(origin.latitude, origin.longitude, shop.latitude, shop.longitude),
+    }
+  })
+}
+
+/** 加载门店：先定位再请求，避免列表先渲染再跳动 */
 async function loadShops() {
   loading.value = true
   try {
-    shops.value = await getShopList()
+    if (!location.value) {
+      await locate()
+    }
+    const list = await getShopList()
+    shops.value = applyDistance(list)
   }
   catch {
     // 错误提示已由 http 层统一弹出
@@ -49,19 +97,30 @@ async function loadShops() {
   }
 }
 
-// 进入下单页：带上门店 ID 与名称，下单页据此查询可售组合
-function handleShopClick(shop: IShopItem) {
-  uni.navigateTo({
-    url: `/pages/print/create?shopId=${shop.id}&shopName=${encodeURIComponent(shop.name)}`,
-  })
+/** 重新定位并刷新排序 */
+async function refresh() {
+  await locate()
+  await loadShops()
+}
+
+/** 进入门店详情，下单从详情页发起 */
+function handleShopClick(shop: IShopWithDistance) {
+  uni.navigateTo({ url: `/pages/shop/detail?id=${shop.id}` })
 }
 
 onLoad(() => {
   loadShops()
 })
 
+onShow(() => {
+  // 从详情页返回时距离可能已变（用户移动了位置），仅在无定位时补一次
+  if (!location.value && shops.value.length > 0) {
+    refresh()
+  }
+})
+
 onPullDownRefresh(async () => {
-  await loadShops()
+  await refresh()
   uni.stopPullDownRefresh()
 })
 </script>
@@ -79,8 +138,14 @@ onPullDownRefresh(async () => {
 
     <view class="px-4">
       <view class="flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-sm -mt-4">
-        <text class="text-sm text-[#475467]">附近门店</text>
-        <text class="text-sm text-[#018d71]" @click="loadShops">
+        <view>
+          <text class="text-sm text-[#475467]">附近门店</text>
+          <text v-if="!location" class="ml-2 text-xs text-[#98a2b3]">
+            {{ locating ? '定位中…' : '未获取定位，按名称排序' }}
+          </text>
+          <text v-else class="ml-2 text-xs text-[#98a2b3]">已按距离排序</text>
+        </view>
+        <text class="text-sm text-[#018d71]" @click="refresh">
           {{ loading ? '刷新中…' : '刷新' }}
         </text>
       </view>
@@ -95,7 +160,7 @@ onPullDownRefresh(async () => {
 
       <view v-else class="mt-4">
         <view
-          v-for="shop in shops"
+          v-for="shop in sortedShops"
           :key="shop.id"
           class="mb-3 flex items-center rounded-xl bg-white p-4"
           @click="handleShopClick(shop)"
@@ -114,14 +179,17 @@ onPullDownRefresh(async () => {
           </view>
 
           <view class="ml-3 flex-1 overflow-hidden">
-            <view class="truncate text-base text-[#101828] font-medium">
-              {{ shop.name }}
+            <view class="flex items-center">
+              <text class="truncate text-base text-[#101828] font-medium">{{ shop.name }}</text>
+              <text v-if="distanceText(shop)" class="ml-2 shrink-0 text-xs text-[#018d71]">
+                {{ distanceText(shop) }}
+              </text>
             </view>
             <view class="mt-1 truncate text-xs text-[#98a2b3]">
               {{ shop.address || '暂无地址' }}
             </view>
             <view class="mt-1 text-xs text-[#98a2b3]">
-              营业时间：{{ describeHours(shop.businessHours) }}
+              营业时间：{{ describeBusinessHours(shop.businessHours) }}
             </view>
           </view>
 

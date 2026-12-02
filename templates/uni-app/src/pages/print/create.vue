@@ -1,10 +1,12 @@
 <script lang="ts" setup>
+import type { IMemberCard } from '@/api/member'
 import type { IOrderItemPayload } from '@/api/order'
 import type { IBannerItem, ISellableCombo } from '@/api/shop'
 import type { PayChannel } from '@/service/payment'
 import type { IWallet } from '@/api/pay'
 import { createOrder } from '@/api/order'
 import { getWallet } from '@/api/pay'
+import { getMyCard } from '@/api/member'
 import { getShopBanners, getShopSellable } from '@/api/shop'
 import { uploadPrintFile } from '@/api/file'
 import {
@@ -50,6 +52,7 @@ const rows = ref<UploadRow[]>([])
 const loading = ref(false)
 const submitting = ref(false)
 const wallet = ref<IWallet | null>(null)
+const card = ref<IMemberCard | null>(null)
 const channel = ref<PayChannel>(defaultOnlineChannel())
 const channels = availableOnlineChannels()
 const remark = ref('')
@@ -117,6 +120,27 @@ function rowAmount(row: UploadRow): number {
 
 /** 全部文件预估合计（分） */
 const totalAmount = computed(() => rows.value.reduce((sum, row) => sum + rowAmount(row), 0))
+
+/** 会员折扣百分比：无卡或卡不可用时按 100（原价） */
+const discountPercent = computed(() => {
+  const current = card.value
+  if (!current || !current.enabled || current.discountPercent <= 0) {
+    return 100
+  }
+
+  return current.discountPercent
+})
+
+/** 折扣文案：95 → 9.5 折，原价时为空 */
+const discountText = computed(() => {
+  const percent = discountPercent.value
+  return percent >= 100 ? '' : `${(percent / 10).toFixed(1).replace(/\.0$/, '')} 折`
+})
+
+/** 折后预估金额（分）：仅做展示，实际以后端结算为准 */
+const discountedAmount = computed(() =>
+  Math.round((totalAmount.value * discountPercent.value) / 100),
+)
 
 /** 分转元 */
 function fen(value: number): string {
@@ -246,6 +270,13 @@ async function init() {
   }
   catch {
     wallet.value = null
+  }
+
+  try {
+    card.value = await getMyCard()
+  }
+  catch {
+    card.value = null
   }
 }
 
@@ -566,8 +597,16 @@ onLoad((options) => {
         <view class="text-xs text-[#98a2b3]">
           预估合计
         </view>
-        <view class="text-lg text-[#101828] font-bold">
-          ¥{{ fen(totalAmount) }}
+        <view class="flex items-baseline">
+          <view class="text-lg text-[#101828] font-bold">
+            ¥{{ fen(discountedAmount) }}
+          </view>
+          <view v-if="discountText" class="ml-2 text-xs text-[#98a2b3] line-through">
+            ¥{{ fen(totalAmount) }}
+          </view>
+        </view>
+        <view v-if="discountText" class="text-xs text-[#018d71]">
+          会员 {{ discountText }}，实际以后端结算为准
         </view>
       </view>
       <view

@@ -61,12 +61,13 @@ H5 与小程序统一走 **手机号 + 短信验证码**：
 | 页面 | 路径 | 说明 |
 | --- | --- | --- |
 | 登录 | `pages/login/index` | 手机号 + 验证码，协议勾选、60 秒倒计时 |
-| 首页 | `pages/index/index` | 门店列表（审核通过且营业中），点击进入下单 |
-| 下单 | `pages/print/create` | 上传 PDF/DOCX/图片、按可售组合选参数、预估金额、提交并支付 |
+| 首页 | `pages/index/index` | 门店列表（审核通过且营业中），按当前位置距离排序并显示距离 |
+| 门店详情 | `pages/shop/detail` | 门店信息、轮播、导航到店、A4/A3 × 色彩 × 单双面价格表 |
+| 下单 | `pages/print/create` | 上传 PDF/DOCX/图片、按可售组合选参数、会员折后预估、提交并支付 |
 | 我的订单 | `pages/order/index` | 订单列表、状态、取件码、金额 |
-| 订单详情 | `pages/order/detail` | 取件码放大、打印明细、待支付重新付款、支付后轮询 |
+| 订单详情 | `pages/order/detail` | 取件码放大、打印明细、取消订单、待支付重新付款、支付后轮询 |
 | 钱包 | `pages/wallet/index` | 余额、收支流水、充值（快捷金额 + 自定义） |
-| 我的 | `pages/me/me` | 会员昵称/手机号、订单与钱包入口、退出登录 |
+| 我的 | `pages/me/me` | 会员卡与折扣、昵称/手机号、订单与钱包入口、退出登录 |
 
 未登录时统一由 `src/router/interceptor.ts`（跳转）与 `src/router/permission.ts`（H5 直连）
 拦回登录页，白名单在 `src/router/config.ts` 的 `EXCLUDE_LOGIN_PATH_LIST`。
@@ -107,10 +108,14 @@ H5 跳出收银台后由订单详情页轮询订单状态兜底，避免回调�
 
 前端在订单详情页底部提供「取消订单」，退款场景取消后自动轮询到「已退款」。
 
+## 距离与折扣
+
+- 首页在拿到 `uni.getLocation` 定位后，用 Haversine 在前端算距离并升序排列；用户拒绝授权或浏览器不支持时
+  静默降级为按名称排序（工具函数在 `src/utils/geo.ts`）。门店经纬度是 GCJ-02，与微信/高德坐标系一致。
+- 会员卡折扣来自 `GET /api/v1/client/member/card`（`discountPercent` 95 = 9.5 折）：
+  「我的」展示卡名、折扣与有效期，下单页按折扣展示折后预估价，**最终金额以服务端结算为准**。
+
 ## 待办
 
-- 门店详情页与按距离排序（门店已带经纬度）；
-- 收货地址管理（`/client/member/addresses` 已实现，打印业务暂时用不到）；
-- 会员卡折扣展示（`GET /client/member/card`）；
 - 模板自带的示例页（`pages/about`、`api/foo*`、`service/*`、`.agents`、`hermes` 等）可以删除，
   当前保留是为了不破坏 unibest 的目录约定。
