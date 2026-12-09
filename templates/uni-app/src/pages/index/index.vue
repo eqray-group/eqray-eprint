@@ -24,6 +24,18 @@ const quickEntries = [
   { key: 'agent', label: '个人代理', icon: 'i-carbon-user-multiple' },
 ]
 
+/** 上传方式：微信聊天与本地文件走系统选择器，其余入口待接入 */
+const uploadSources = [
+  { key: 'wechat', label: '微信聊天', icon: 'i-carbon-logo-wechat', color: 'text-[#07c160]', bg: 'bg-[#e8f9ef]' },
+  { key: 'local', label: '本地文件', icon: 'i-carbon-folder', color: 'text-[#f5b921]', bg: 'bg-[#fff7e0]' },
+  { key: 'baidu', label: '百度网盘', icon: 'i-carbon-cloud', color: 'text-[#2f7bff]', bg: 'bg-[#e8f1ff]' },
+  { key: 'image', label: '图片', icon: 'i-carbon-image', color: 'text-[#ff7a9c]', bg: 'bg-[#ffeef3]' },
+  { key: 'archive', label: '压缩包', icon: 'i-carbon-archive', color: 'text-[#ff9f43]', bg: 'bg-[#fff3e6]' },
+  { key: 'quark', label: '夸克网盘', icon: 'i-carbon-data-base', color: 'text-[#3d7eff]', bg: 'bg-[#eaf1ff]' },
+  { key: 'code', label: '打印口令', icon: 'i-carbon-key', color: 'text-[#ff9f43]', bg: 'bg-[#fff3e6]' },
+  { key: 'office', label: 'QQ/WPS/企微/钉钉', icon: 'i-carbon-user-multiple', color: 'text-[#3d7eff]', bg: 'bg-[#eaf1ff]' },
+]
+
 const shops = ref<IShopWithDistance[]>([])
 const loading = ref(false)
 const locating = ref(false)
@@ -33,6 +45,8 @@ const location = ref<{ latitude: number, longitude: number } | null>(null)
 const selectedShopId = ref('')
 /** 门店选择弹层 */
 const pickerVisible = ref(false)
+/** 上传方式弹层 */
+const uploadPickerVisible = ref(false)
 /** 自定义导航栏需要自己让出状态栏高度 */
 const statusBarHeight = ref(24)
 
@@ -147,15 +161,70 @@ function todo(label: string) {
   uni.showToast({ title: `${label}功能开发中`, icon: 'none' })
 }
 
-/** 开始打印：下单页尚未接入，先提示 */
+/** 开始打印：先选门店，再选上传方式 */
 function goPrint() {
   if (!currentShop.value) {
     uni.showToast({ title: '附近暂无营业门店', icon: 'none' })
     return
   }
 
-  // 下单页接入后改为：uni.navigateTo({ url: `/pages/print/create?shopId=${currentShop.value.id}` })
-  todo('上传打印')
+  uploadPickerVisible.value = true
+}
+
+/** 选完文件后的统一处理：下单页接入后改为带文件跳转 */
+function afterPicked(names: string[]) {
+  uploadPickerVisible.value = false
+  uni.showToast({
+    title: names.length > 0 ? `已选择 ${names.length} 个文件，下单流程接入中` : '未选择文件',
+    icon: 'none',
+  })
+}
+
+/** 从本地 / 微信聊天选择文档 */
+function chooseDocument() {
+  // #ifdef MP-WEIXIN
+  uni.chooseMessageFile({
+    count: 9,
+    type: 'file',
+    success: res => afterPicked(res.tempFiles.map(file => file.name ?? '未命名文件')),
+  })
+  // #endif
+
+  // #ifndef MP-WEIXIN
+  uni.chooseFile({
+    count: 9,
+    extension: ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png'],
+    success: res => afterPicked(
+      (res.tempFiles as { name?: string }[]).map(file => file.name ?? '未命名文件'),
+    ),
+  })
+  // #endif
+}
+
+/** 从相册选图片 */
+function chooseImages() {
+  uni.chooseImage({
+    count: 9,
+    success: (res) => {
+      const paths = res.tempFilePaths
+      afterPicked(Array.isArray(paths) ? paths.map((_, index) => `图片${index + 1}`) : [])
+    },
+  })
+}
+
+/** 上传方式点击：可用的两个入口调系统选择器，其余给占位提示 */
+function pickSource(source: { key: string, label: string }) {
+  if (source.key === 'local' || source.key === 'wechat') {
+    chooseDocument()
+    return
+  }
+
+  if (source.key === 'image') {
+    chooseImages()
+    return
+  }
+
+  todo(source.label)
 }
 
 onLoad(() => {
@@ -403,6 +472,42 @@ onPullDownRefresh(async () => {
       <text class="i-carbon-headset text-xl text-[#6b3df5]" />
     </button>
     <!-- #endif -->
+
+    <!-- 上传方式弹层 -->
+    <view v-if="uploadPickerVisible" class="fixed inset-0 z-40" @click="uploadPickerVisible = false">
+      <view class="absolute inset-0 bg-black/40" />
+      <view
+        class="absolute bottom-0 left-0 right-0 rounded-t-2xl bg-white"
+        style="padding-bottom: calc(12px + env(safe-area-inset-bottom))"
+        @click.stop
+      >
+        <view class="relative flex items-center justify-center py-4">
+          <text class="text-base text-[#1a1033] font-bold">请选择上传方式</text>
+          <text
+            class="i-carbon-close absolute right-4 top-4 text-lg text-[#98a2b3]"
+            @click="uploadPickerVisible = false"
+          />
+        </view>
+
+        <view class="grid grid-cols-3 gap-y-6 px-6 pb-6 pt-2">
+          <view
+            v-for="source in uploadSources"
+            :key="source.key"
+            class="flex flex-col items-center"
+            @click="pickSource(source)"
+          >
+            <view class="h-14 w-14 flex items-center justify-center rounded-2xl" :class="source.bg">
+              <text class="text-2xl" :class="[source.icon, source.color]" />
+            </view>
+            <text class="mt-2 px-1 text-center text-xs text-[#475467]">{{ source.label }}</text>
+          </view>
+        </view>
+
+        <view class="px-6 pb-4 text-center text-2xs text-[#b3b3b3]">
+          请勿上传色情/迷信/涉宗教/涉政/盗版/出版物/非法文件等
+        </view>
+      </view>
+    </view>
 
     <!-- 门店选择弹层 -->
     <view v-if="pickerVisible" class="fixed inset-0 z-30" @click="pickerVisible = false">
