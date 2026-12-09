@@ -183,36 +183,36 @@ onPullDownRefresh(async () => {
 </script>
 
 <template>
-  <view class="min-h-screen bg-[#f5f7fa]" style="padding-bottom: calc(96px + env(safe-area-inset-bottom))">
-    <!-- 顶部品牌区：渐变背景 + 标语 + 优惠气泡 -->
+  <view class="min-h-screen bg-[#f7f5fb]" style="padding-bottom: calc(96px + env(safe-area-inset-bottom))">
+    <!-- 顶部品牌区：浅紫渐变 + 深色标题 + 优惠气泡 -->
     <view
-      class="relative overflow-hidden from-[#14c79c] via-[#01a07f] to-[#01705a] bg-gradient-to-br px-5 pb-24"
+      class="relative overflow-hidden from-[#efe7ff] via-[#e7dbff] to-[#d9c8ff] bg-gradient-to-b px-5 pb-24"
       :style="{ paddingTop: `${statusBarHeight + 16}px` }"
     >
-      <view class="absolute right-[-40px] top-[-40px] h-44 w-44 rounded-full bg-white/10" />
-      <view class="absolute right-6 top-28 h-24 w-24 rounded-full bg-white/8" />
+      <view class="absolute right-[-36px] top-[-30px] h-40 w-40 rounded-full bg-white/40" />
+      <view class="absolute right-10 top-24 h-20 w-20 rounded-full bg-white/30" />
 
       <view class="relative">
-        <view class="text-2xl text-white font-black">
-          易乾瑞云印
+        <view class="text-2xl text-[#1a1033] font-black">
+          易乾瑞<text class="text-[#6b3df5]">云印</text>
         </view>
-        <view class="mt-1 text-xs text-white/80">
+        <view class="mt-1 text-xs text-[#6b5b95]">
           到店自助打印 · 扫码即取
         </view>
 
-        <view class="mt-5 inline-block rounded-2xl rounded-bl-md bg-white px-4 py-3 shadow-[0_8px_20px_rgba(4,80,64,0.18)]">
-          <view class="text-base text-[#101828] font-bold">
+        <view class="mt-5 inline-block rounded-2xl rounded-bl-md bg-white px-4 py-3 shadow-[0_10px_24px_rgba(107,61,245,0.16)]">
+          <view class="text-base text-[#1a1033] font-bold">
             新人首单立减
           </view>
-          <view class="mt-0.5 text-xs text-[#475467]">
+          <view class="mt-0.5 text-xs text-[#6b5b95]">
             最高优惠
-            <text class="mx-1 text-lg text-[#018d71] font-bold">5</text>
+            <text class="mx-1 text-lg text-[#6b3df5] font-bold">5</text>
             元
           </view>
         </view>
 
         <view
-          class="mt-4 inline-flex items-center rounded-full bg-white/20 px-4 py-1.5"
+          class="mt-4 inline-flex items-center rounded-full bg-[#6b3df5] px-4 py-1.5 shadow-[0_6px_16px_rgba(107,61,245,0.32)]"
           @click="todo('邀请有礼')"
         >
           <text class="text-xs text-white font-medium">邀请好友得奖励</text>
@@ -224,19 +224,19 @@ onPullDownRefresh(async () => {
     <!-- 门店卡片：浮在渐变上，点击切换门店 -->
     <view class="relative px-4 -mt-16">
       <view
-        class="flex items-center rounded-2xl bg-white px-4 py-4 shadow-[0_8px_24px_rgba(16,24,40,0.08)]"
+        class="flex items-center rounded-2xl bg-white px-4 py-4 shadow-[0_10px_26px_rgba(80,45,190,0.12)]"
         @click="openShopPicker"
       >
-        <view class="h-10 w-10 flex shrink-0 items-center justify-center rounded-xl bg-[#e6f7f2]">
-          <text class="i-carbon-location-filled text-lg text-[#018d71]" />
+        <view class="h-10 w-10 flex shrink-0 items-center justify-center rounded-xl bg-[#efe9ff]">
+          <text class="i-carbon-location-filled text-lg text-[#6b3df5]" />
         </view>
 
         <view class="ml-3 flex-1 overflow-hidden">
           <view class="flex items-center">
-            <text class="truncate text-base text-[#101828] font-bold">
+            <text class="truncate text-base text-[#1a1033] font-bold">
               {{ currentShop ? currentShop.name : '选择门店' }}
             </text>
-            <text v-if="currentShop && distanceText(currentShop)" class="ml-2 shrink-0 text-xs text-[#018d71]">
+            <text v-if="currentShop && distanceText(currentShop)" class="ml-2 shrink-0 text-xs text-[#6b3df5]">
               {{ distanceText(currentShop) }}
             </text>
           </view>
@@ -248,7 +248,7 @@ onPullDownRefresh(async () => {
           </view>
         </view>
 
-        <view class="ml-2 shrink-0 text-xs text-[#667085]">
+        <view class="ml-2 shrink-0 text-xs text-[#7a6b99]">
           切换门店 ›
         </view>
       </view>
@@ -257,7 +257,7 @@ onPullDownRefresh(async () => {
     <view class="mt-4 px-4">
       <!-- 主操作：上传文件 -->
       <view
-        class="h-14 flex items-center justify-center rounded-2xl from-[#12c39a] to-[#019e7d] bg-gradient-to-r shadow-[0_10px_24px_rgba(1,141,113,0.28)]"
+        class="h-14 flex items-center justify-center rounded-2xl from-[#8b5cf6] to-[#6b3df5] bg-gradient-to-r shadow-[0_12px_26px_rgba(107,61,245,0.32)]"
         @click="goPrint"
       >
         <text class="i-carbon-cloud-upload mr-2 text-lg text-white" />
@@ -270,10 +270,10 @@ onPullDownRefresh(async () => {
           v-for="(entry, index) in quickEntries"
           :key="entry.key"
           class="flex flex-1 flex-col items-center"
-          :class="index > 0 ? 'border-l border-[#f2f4f7]' : ''"
+          :class="index > 0 ? 'border-l border-[#f2f0f7]' : ''"
           @click="todo(entry.label)"
         >
-          <text class="text-xl text-[#018d71]" :class="entry.icon" />
+          <text class="text-xl text-[#6b3df5]" :class="entry.icon" />
           <text class="mt-1.5 text-xs text-[#475467]">{{ entry.label }}</text>
         </view>
       </view>
@@ -285,7 +285,7 @@ onPullDownRefresh(async () => {
           @click="todo('好友拼团')"
         >
           <view class="flex items-center">
-            <text class="text-sm text-[#101828] font-bold">好友拼团</text>
+            <text class="text-sm text-[#1a1033] font-bold">好友拼团</text>
             <text class="ml-1 rounded bg-[#ff4d4f] px-1 text-2xs text-white">HOT</text>
           </view>
           <view class="mt-1 text-xs text-[#98a2b3]">
@@ -293,7 +293,7 @@ onPullDownRefresh(async () => {
           </view>
           <view class="mt-3 flex items-end justify-between">
             <text class="i-carbon-chevron-right text-sm text-[#c0c6d1]" />
-            <text class="i-carbon-group text-4xl text-[#12c39a]/60" />
+            <text class="i-carbon-group text-4xl text-[#8b5cf6]/50" />
           </view>
         </view>
 
@@ -302,14 +302,14 @@ onPullDownRefresh(async () => {
           @click="todo('领打印券')"
         >
           <view class="flex items-center">
-            <text class="text-sm text-[#101828] font-bold">领打印券</text>
+            <text class="text-sm text-[#1a1033] font-bold">领打印券</text>
           </view>
           <view class="mt-1 text-xs text-[#98a2b3]">
             邀好友一起领券
           </view>
           <view class="mt-3 flex items-end justify-between">
             <text class="i-carbon-chevron-right text-sm text-[#c0c6d1]" />
-            <text class="i-carbon-gift text-4xl text-[#12c39a]/60" />
+            <text class="i-carbon-gift text-4xl text-[#8b5cf6]/50" />
           </view>
         </view>
       </view>
@@ -318,10 +318,10 @@ onPullDownRefresh(async () => {
       <view class="mt-4 rounded-2xl bg-white p-4">
         <view class="flex items-center justify-between">
           <view class="flex items-center">
-            <text class="i-carbon-store mr-1.5 text-sm text-[#018d71]" />
-            <text class="text-sm text-[#101828] font-bold">附近门店</text>
+            <text class="i-carbon-store mr-1.5 text-sm text-[#6b3df5]" />
+            <text class="text-sm text-[#1a1033] font-bold">附近门店</text>
           </view>
-          <text class="text-xs text-[#018d71]" @click="refresh">
+          <text class="text-xs text-[#6b3df5]" @click="refresh">
             {{ loading ? '刷新中…' : '重新定位' }}
           </text>
         </view>
@@ -337,7 +337,7 @@ onPullDownRefresh(async () => {
           <view
             v-for="shop in sortedShops"
             :key="shop.id"
-            class="mt-2 flex items-center rounded-xl bg-[#f9fafb] px-3 py-3"
+            class="mt-2 flex items-center rounded-xl bg-[#faf8ff] px-3 py-3"
             @click="selectShop(shop)"
           >
             <image
@@ -348,20 +348,20 @@ onPullDownRefresh(async () => {
             />
             <view
               v-else
-              class="h-10 w-10 flex shrink-0 items-center justify-center rounded-lg bg-[#e6f7f2]"
+              class="h-10 w-10 flex shrink-0 items-center justify-center rounded-lg bg-[#efe9ff]"
             >
-              <text class="text-base text-[#018d71] font-bold">{{ firstChar(shop.name) }}</text>
+              <text class="text-base text-[#6b3df5] font-bold">{{ firstChar(shop.name) }}</text>
             </view>
 
             <view class="ml-3 flex-1 overflow-hidden">
               <view class="flex items-center">
-                <text class="truncate text-sm text-[#101828] font-medium">{{ shop.name }}</text>
-                <text v-if="distanceText(shop)" class="ml-2 shrink-0 text-xs text-[#018d71]">
+                <text class="truncate text-sm text-[#1a1033] font-medium">{{ shop.name }}</text>
+                <text v-if="distanceText(shop)" class="ml-2 shrink-0 text-xs text-[#6b3df5]">
                   {{ distanceText(shop) }}
                 </text>
                 <text
                   v-if="currentShop && currentShop.id === shop.id"
-                  class="ml-2 shrink-0 rounded bg-[#e6f7f2] px-1 text-2xs text-[#018d71]"
+                  class="ml-2 shrink-0 rounded bg-[#efe9ff] px-1 text-2xs text-[#6b3df5]"
                 >
                   当前
                 </text>
@@ -377,7 +377,7 @@ onPullDownRefresh(async () => {
 
     <!-- 底部邀请条 -->
     <view
-      class="fixed bottom-0 left-0 right-0 z-20 flex items-center from-[#0fbf93] to-[#018d71] bg-gradient-to-r px-4 pt-3"
+      class="fixed bottom-0 left-0 right-0 z-20 flex items-center from-[#7c4dff] to-[#5a2ee6] bg-gradient-to-r px-4 pt-3"
       style="padding-bottom: calc(12px + env(safe-area-inset-bottom))"
     >
       <text class="i-carbon-gift mr-2 text-lg text-white/90" />
@@ -386,21 +386,21 @@ onPullDownRefresh(async () => {
         <text class="ml-1 text-sm text-white/90">得 10 元现金</text>
       </view>
       <view
-        class="rounded-full bg-white px-4 py-1.5 text-xs text-[#018d71] font-bold"
+        class="rounded-full bg-white px-4 py-1.5 text-xs text-[#6b3df5] font-bold"
         @click="todo('邀请好友')"
       >
         去邀请
       </view>
     </view>
 
-    <!-- 客服悬浮球：小程序走原生客服，H5 只提示 -->
+    <!-- 客服悬浮球：小程序走原生客服，H5 不渲染 -->
     <!-- #ifdef MP-WEIXIN -->
     <button
-      class="fixed right-3 z-20 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-[0_6px_18px_rgba(16,24,40,0.16)] after:border-none"
+      class="fixed right-3 z-20 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-[0_6px_18px_rgba(80,45,190,0.18)] after:border-none"
       style="bottom: calc(96px + env(safe-area-inset-bottom)); padding: 0; line-height: normal;"
       open-type="contact"
     >
-      <text class="i-carbon-headset text-xl text-[#018d71]" />
+      <text class="i-carbon-headset text-xl text-[#6b3df5]" />
     </button>
     <!-- #endif -->
 
@@ -412,7 +412,7 @@ onPullDownRefresh(async () => {
         @click.stop
       >
         <view class="flex items-center justify-between px-5 pb-2 pt-4">
-          <text class="text-base text-[#101828] font-bold">选择门店</text>
+          <text class="text-base text-[#1a1033] font-bold">选择门店</text>
           <text class="i-carbon-close text-lg text-[#98a2b3]" @click="pickerVisible = false" />
         </view>
 
@@ -421,14 +421,14 @@ onPullDownRefresh(async () => {
             v-for="shop in sortedShops"
             :key="shop.id"
             class="mt-2 flex items-center rounded-xl px-3 py-3"
-            :class="currentShop && currentShop.id === shop.id ? 'bg-[#e6f7f2]' : 'bg-[#f9fafb]'"
+            :class="currentShop && currentShop.id === shop.id ? 'bg-[#efe9ff]' : 'bg-[#faf8ff]'"
             @click="selectShop(shop)"
           >
-            <text class="i-carbon-location-filled mr-2 text-base text-[#018d71]" />
+            <text class="i-carbon-location-filled mr-2 text-base text-[#6b3df5]" />
             <view class="flex-1 overflow-hidden">
               <view class="flex items-center">
-                <text class="truncate text-sm text-[#101828] font-medium">{{ shop.name }}</text>
-                <text v-if="distanceText(shop)" class="ml-2 shrink-0 text-xs text-[#018d71]">
+                <text class="truncate text-sm text-[#1a1033] font-medium">{{ shop.name }}</text>
+                <text v-if="distanceText(shop)" class="ml-2 shrink-0 text-xs text-[#6b3df5]">
                   {{ distanceText(shop) }}
                 </text>
               </view>
@@ -438,7 +438,7 @@ onPullDownRefresh(async () => {
             </view>
             <text
               v-if="currentShop && currentShop.id === shop.id"
-              class="i-carbon-checkmark text-base text-[#018d71]"
+              class="i-carbon-checkmark text-base text-[#6b3df5]"
             />
           </view>
         </view>
