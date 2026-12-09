@@ -7,7 +7,7 @@ definePage({
   type: 'home',
   style: {
     navigationStyle: 'custom',
-    navigationBarTitleText: '易云印',
+    navigationBarTitleText: '易乾瑞云印',
     enablePullDownRefresh: true,
   },
 })
@@ -17,11 +17,24 @@ interface IShopWithDistance extends IShopItem {
   distance: number | null
 }
 
+/** 快捷入口：当前仅做入口占位，功能接入后补跳转 */
+const quickEntries = [
+  { key: 'guide', label: '打印教程', icon: 'i-carbon-book' },
+  { key: 'exam', label: '试卷打印', icon: 'i-carbon-document' },
+  { key: 'agent', label: '个人代理', icon: 'i-carbon-user-multiple' },
+]
+
 const shops = ref<IShopWithDistance[]>([])
 const loading = ref(false)
 const locating = ref(false)
 /** 当前定位，失败时为 null；排序与距离展示都依赖它 */
 const location = ref<{ latitude: number, longitude: number } | null>(null)
+/** 用户手动选中的门店 ID；为空时取距离最近的一家 */
+const selectedShopId = ref('')
+/** 门店选择弹层 */
+const pickerVisible = ref(false)
+/** 自定义导航栏需要自己让出状态栏高度 */
+const statusBarHeight = ref(24)
 
 /** 店铺首字，作为无封面图时的占位 */
 function firstChar(name: string): string {
@@ -47,6 +60,16 @@ const sortedShops = computed(() => {
     }
     return a.name.localeCompare(b.name)
   })
+})
+
+/** 当前门店：用户选过就用选中的，否则用距离最近的一家 */
+const currentShop = computed<IShopWithDistance | null>(() => {
+  const list = sortedShops.value
+  if (list.length === 0) {
+    return null
+  }
+
+  return list.find(shop => shop.id === selectedShopId.value) ?? list[0]
 })
 
 /** 获取当前位置：用户拒绝授权或浏览器不支持时静默降级为不排序 */
@@ -103,12 +126,51 @@ async function refresh() {
   await loadShops()
 }
 
+/** 打开门店选择 */
+function openShopPicker() {
+  if (shops.value.length === 0) {
+    uni.showToast({ title: '附近暂无营业门店', icon: 'none' })
+    return
+  }
+
+  pickerVisible.value = true
+}
+
+/** 选中门店后关闭弹层 */
+function selectShop(shop: IShopWithDistance) {
+  selectedShopId.value = shop.id
+  pickerVisible.value = false
+}
+
+/** 未接入的功能统一给提示，避免点了没反应 */
+function todo(label: string) {
+  uni.showToast({ title: `${label}功能开发中`, icon: 'none' })
+}
+
+/** 开始打印：下单页尚未接入，先提示 */
+function goPrint() {
+  if (!currentShop.value) {
+    uni.showToast({ title: '附近暂无营业门店', icon: 'none' })
+    return
+  }
+
+  // 下单页接入后改为：uni.navigateTo({ url: `/pages/print/create?shopId=${currentShop.value.id}` })
+  todo('上传打印')
+}
+
 onLoad(() => {
+  try {
+    statusBarHeight.value = uni.getWindowInfo().statusBarHeight || 24
+  }
+  catch {
+    statusBarHeight.value = 24
+  }
+
   loadShops()
 })
 
 onShow(() => {
-  // 从详情页返回时距离可能已变（用户移动了位置），仅在无定位时补一次
+  // 从其他页返回时定位可能失效，仅在无定位时补一次
   if (!location.value && shops.value.length > 0) {
     refresh()
   }
@@ -121,73 +183,264 @@ onPullDownRefresh(async () => {
 </script>
 
 <template>
-  <view class="min-h-screen bg-[#f5f7fa] pb-6">
-    <view class="bg-[#018d71] px-6 pb-6 pt-safe">
-      <view class="pt-10 text-xl text-white font-bold">
-        易云印
-      </view>
-      <view class="mt-1 text-sm text-white/80">
-        选择门店，到店自助打印
+  <view class="min-h-screen bg-[#f5f7fa]" style="padding-bottom: calc(96px + env(safe-area-inset-bottom))">
+    <!-- 顶部品牌区：渐变背景 + 标语 + 优惠气泡 -->
+    <view
+      class="relative overflow-hidden from-[#14c79c] via-[#01a07f] to-[#01705a] bg-gradient-to-br px-5 pb-24"
+      :style="{ paddingTop: `${statusBarHeight + 16}px` }"
+    >
+      <view class="absolute right-[-40px] top-[-40px] h-44 w-44 rounded-full bg-white/10" />
+      <view class="absolute right-6 top-28 h-24 w-24 rounded-full bg-white/8" />
+
+      <view class="relative">
+        <view class="text-2xl text-white font-black">
+          易乾瑞云印
+        </view>
+        <view class="mt-1 text-xs text-white/80">
+          到店自助打印 · 扫码即取
+        </view>
+
+        <view class="mt-5 inline-block rounded-2xl rounded-bl-md bg-white px-4 py-3 shadow-[0_8px_20px_rgba(4,80,64,0.18)]">
+          <view class="text-base text-[#101828] font-bold">
+            新人首单立减
+          </view>
+          <view class="mt-0.5 text-xs text-[#475467]">
+            最高优惠
+            <text class="mx-1 text-lg text-[#018d71] font-bold">5</text>
+            元
+          </view>
+        </view>
+
+        <view
+          class="mt-4 inline-flex items-center rounded-full bg-white/20 px-4 py-1.5"
+          @click="todo('邀请有礼')"
+        >
+          <text class="text-xs text-white font-medium">邀请好友得奖励</text>
+          <text class="i-carbon-chevron-right ml-1 text-xs text-white" />
+        </view>
       </view>
     </view>
 
-    <view class="px-4">
-      <view class="flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-sm -mt-4">
-        <view>
-          <text class="text-sm text-[#475467]">附近门店</text>
-          <text v-if="!location" class="ml-2 text-xs text-[#98a2b3]">
-            {{ locating ? '定位中…' : '未获取定位，按名称排序' }}
-          </text>
-          <text v-else class="ml-2 text-xs text-[#98a2b3]">已按距离排序</text>
+    <!-- 门店卡片：浮在渐变上，点击切换门店 -->
+    <view class="relative px-4 -mt-16">
+      <view
+        class="flex items-center rounded-2xl bg-white px-4 py-4 shadow-[0_8px_24px_rgba(16,24,40,0.08)]"
+        @click="openShopPicker"
+      >
+        <view class="h-10 w-10 flex shrink-0 items-center justify-center rounded-xl bg-[#e6f7f2]">
+          <text class="i-carbon-location-filled text-lg text-[#018d71]" />
         </view>
-        <text class="text-sm text-[#018d71]" @click="refresh">
-          {{ loading ? '刷新中…' : '刷新' }}
-        </text>
+
+        <view class="ml-3 flex-1 overflow-hidden">
+          <view class="flex items-center">
+            <text class="truncate text-base text-[#101828] font-bold">
+              {{ currentShop ? currentShop.name : '选择门店' }}
+            </text>
+            <text v-if="currentShop && distanceText(currentShop)" class="ml-2 shrink-0 text-xs text-[#018d71]">
+              {{ distanceText(currentShop) }}
+            </text>
+          </view>
+          <view class="mt-0.5 truncate text-xs text-[#98a2b3]">
+            {{ currentShop ? (currentShop.address || '暂无地址') : (locating ? '定位中…' : '附近暂无营业门店') }}
+          </view>
+          <view v-if="currentShop" class="mt-0.5 truncate text-xs text-[#98a2b3]">
+            营业时间 {{ describeBusinessHours(currentShop.businessHours) }}
+          </view>
+        </view>
+
+        <view class="ml-2 shrink-0 text-xs text-[#667085]">
+          切换门店 ›
+        </view>
+      </view>
+    </view>
+
+    <view class="mt-4 px-4">
+      <!-- 主操作：上传文件 -->
+      <view
+        class="h-14 flex items-center justify-center rounded-2xl from-[#12c39a] to-[#019e7d] bg-gradient-to-r shadow-[0_10px_24px_rgba(1,141,113,0.28)]"
+        @click="goPrint"
+      >
+        <text class="i-carbon-cloud-upload mr-2 text-lg text-white" />
+        <text class="text-base text-white font-bold">继续上传文件</text>
       </view>
 
-      <view v-if="loading && shops.length === 0" class="mt-6 text-center text-sm text-[#98a2b3]">
-        正在加载门店…
-      </view>
-
-      <view v-else-if="shops.length === 0" class="mt-6 text-center text-sm text-[#98a2b3]">
-        暂时没有营业中的门店
-      </view>
-
-      <view v-else class="mt-4">
+      <!-- 快捷入口 -->
+      <view class="mt-4 flex items-center rounded-2xl bg-white py-4">
         <view
-          v-for="shop in sortedShops"
-          :key="shop.id"
-          class="mb-3 flex items-center rounded-xl bg-white p-4"
+          v-for="(entry, index) in quickEntries"
+          :key="entry.key"
+          class="flex flex-1 flex-col items-center"
+          :class="index > 0 ? 'border-l border-[#f2f4f7]' : ''"
+          @click="todo(entry.label)"
         >
-          <image
-            v-if="shop.avatar"
-            :src="shop.avatar"
-            class="h-12 w-12 shrink-0 rounded-lg"
-            mode="aspectFill"
-          />
+          <text class="text-xl text-[#018d71]" :class="entry.icon" />
+          <text class="mt-1.5 text-xs text-[#475467]">{{ entry.label }}</text>
+        </view>
+      </view>
+
+      <!-- 营销双卡 -->
+      <view class="mt-4 flex gap-3">
+        <view
+          class="flex-1 overflow-hidden rounded-2xl bg-white p-4"
+          @click="todo('好友拼团')"
+        >
+          <view class="flex items-center">
+            <text class="text-sm text-[#101828] font-bold">好友拼团</text>
+            <text class="ml-1 rounded bg-[#ff4d4f] px-1 text-2xs text-white">HOT</text>
+          </view>
+          <view class="mt-1 text-xs text-[#98a2b3]">
+            最低 75 折
+          </view>
+          <view class="mt-3 flex items-end justify-between">
+            <text class="i-carbon-chevron-right text-sm text-[#c0c6d1]" />
+            <text class="i-carbon-group text-4xl text-[#12c39a]/60" />
+          </view>
+        </view>
+
+        <view
+          class="flex-1 overflow-hidden rounded-2xl bg-white p-4"
+          @click="todo('领打印券')"
+        >
+          <view class="flex items-center">
+            <text class="text-sm text-[#101828] font-bold">领打印券</text>
+          </view>
+          <view class="mt-1 text-xs text-[#98a2b3]">
+            邀好友一起领券
+          </view>
+          <view class="mt-3 flex items-end justify-between">
+            <text class="i-carbon-chevron-right text-sm text-[#c0c6d1]" />
+            <text class="i-carbon-gift text-4xl text-[#12c39a]/60" />
+          </view>
+        </view>
+      </view>
+
+      <!-- 附近门店：完整列表，按距离排序 -->
+      <view class="mt-4 rounded-2xl bg-white p-4">
+        <view class="flex items-center justify-between">
+          <view class="flex items-center">
+            <text class="i-carbon-store mr-1.5 text-sm text-[#018d71]" />
+            <text class="text-sm text-[#101828] font-bold">附近门店</text>
+          </view>
+          <text class="text-xs text-[#018d71]" @click="refresh">
+            {{ loading ? '刷新中…' : '重新定位' }}
+          </text>
+        </view>
+
+        <view v-if="loading && shops.length === 0" class="py-6 text-center text-xs text-[#98a2b3]">
+          正在加载门店…
+        </view>
+        <view v-else-if="shops.length === 0" class="py-6 text-center text-xs text-[#98a2b3]">
+          暂时没有营业中的门店
+        </view>
+
+        <view v-else class="mt-2">
           <view
-            v-else
-            class="h-12 w-12 flex shrink-0 items-center justify-center rounded-lg bg-[#e6f5f1]"
+            v-for="shop in sortedShops"
+            :key="shop.id"
+            class="mt-2 flex items-center rounded-xl bg-[#f9fafb] px-3 py-3"
+            @click="selectShop(shop)"
           >
-            <text class="text-lg text-[#018d71] font-bold">{{ firstChar(shop.name) }}</text>
-          </view>
+            <image
+              v-if="shop.avatar"
+              :src="shop.avatar"
+              class="h-10 w-10 shrink-0 rounded-lg"
+              mode="aspectFill"
+            />
+            <view
+              v-else
+              class="h-10 w-10 flex shrink-0 items-center justify-center rounded-lg bg-[#e6f7f2]"
+            >
+              <text class="text-base text-[#018d71] font-bold">{{ firstChar(shop.name) }}</text>
+            </view>
 
-          <view class="ml-3 flex-1 overflow-hidden">
-            <view class="flex items-center">
-              <text class="truncate text-base text-[#101828] font-medium">{{ shop.name }}</text>
-              <text v-if="distanceText(shop)" class="ml-2 shrink-0 text-xs text-[#018d71]">
-                {{ distanceText(shop) }}
-              </text>
-            </view>
-            <view class="mt-1 truncate text-xs text-[#98a2b3]">
-              {{ shop.address || '暂无地址' }}
-            </view>
-            <view class="mt-1 text-xs text-[#98a2b3]">
-              营业时间：{{ describeBusinessHours(shop.businessHours) }}
+            <view class="ml-3 flex-1 overflow-hidden">
+              <view class="flex items-center">
+                <text class="truncate text-sm text-[#101828] font-medium">{{ shop.name }}</text>
+                <text v-if="distanceText(shop)" class="ml-2 shrink-0 text-xs text-[#018d71]">
+                  {{ distanceText(shop) }}
+                </text>
+                <text
+                  v-if="currentShop && currentShop.id === shop.id"
+                  class="ml-2 shrink-0 rounded bg-[#e6f7f2] px-1 text-2xs text-[#018d71]"
+                >
+                  当前
+                </text>
+              </view>
+              <view class="mt-0.5 truncate text-xs text-[#98a2b3]">
+                {{ shop.address || '暂无地址' }}
+              </view>
             </view>
           </view>
+        </view>
+      </view>
+    </view>
 
-          <text class="ml-2 text-sm text-[#c0c6d1]">›</text>
+    <!-- 底部邀请条 -->
+    <view
+      class="fixed bottom-0 left-0 right-0 z-20 flex items-center from-[#0fbf93] to-[#018d71] bg-gradient-to-r px-4 pt-3"
+      style="padding-bottom: calc(12px + env(safe-area-inset-bottom))"
+    >
+      <text class="i-carbon-gift mr-2 text-lg text-white/90" />
+      <view class="flex-1">
+        <text class="text-sm text-white font-bold">邀请好友打印</text>
+        <text class="ml-1 text-sm text-white/90">得 10 元现金</text>
+      </view>
+      <view
+        class="rounded-full bg-white px-4 py-1.5 text-xs text-[#018d71] font-bold"
+        @click="todo('邀请好友')"
+      >
+        去邀请
+      </view>
+    </view>
+
+    <!-- 客服悬浮球：小程序走原生客服，H5 只提示 -->
+    <!-- #ifdef MP-WEIXIN -->
+    <button
+      class="fixed right-3 z-20 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-[0_6px_18px_rgba(16,24,40,0.16)] after:border-none"
+      style="bottom: calc(96px + env(safe-area-inset-bottom)); padding: 0; line-height: normal;"
+      open-type="contact"
+    >
+      <text class="i-carbon-headset text-xl text-[#018d71]" />
+    </button>
+    <!-- #endif -->
+
+    <!-- 门店选择弹层 -->
+    <view v-if="pickerVisible" class="fixed inset-0 z-30" @click="pickerVisible = false">
+      <view class="absolute inset-0 bg-black/40" />
+      <view
+        class="absolute bottom-0 left-0 right-0 max-h-[70vh] overflow-auto rounded-t-3xl bg-white pb-safe"
+        @click.stop
+      >
+        <view class="flex items-center justify-between px-5 pb-2 pt-4">
+          <text class="text-base text-[#101828] font-bold">选择门店</text>
+          <text class="i-carbon-close text-lg text-[#98a2b3]" @click="pickerVisible = false" />
+        </view>
+
+        <view class="px-4 pb-4">
+          <view
+            v-for="shop in sortedShops"
+            :key="shop.id"
+            class="mt-2 flex items-center rounded-xl px-3 py-3"
+            :class="currentShop && currentShop.id === shop.id ? 'bg-[#e6f7f2]' : 'bg-[#f9fafb]'"
+            @click="selectShop(shop)"
+          >
+            <text class="i-carbon-location-filled mr-2 text-base text-[#018d71]" />
+            <view class="flex-1 overflow-hidden">
+              <view class="flex items-center">
+                <text class="truncate text-sm text-[#101828] font-medium">{{ shop.name }}</text>
+                <text v-if="distanceText(shop)" class="ml-2 shrink-0 text-xs text-[#018d71]">
+                  {{ distanceText(shop) }}
+                </text>
+              </view>
+              <view class="mt-0.5 truncate text-xs text-[#98a2b3]">
+                {{ shop.address || '暂无地址' }}
+              </view>
+            </view>
+            <text
+              v-if="currentShop && currentShop.id === shop.id"
+              class="i-carbon-checkmark text-base text-[#018d71]"
+            />
+          </view>
         </view>
       </view>
     </view>
