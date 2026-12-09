@@ -103,11 +103,6 @@ async function refresh() {
   await loadShops()
 }
 
-/** 进入门店详情，下单从详情页发起 */
-function handleShopClick(shop: IShopWithDistance) {
-  uni.navigateTo({ url: `/pages/shop/detail?id=${shop.id}` })
-}
-
 onLoad(() => {
   loadShops()
 })
@@ -163,7 +158,6 @@ onPullDownRefresh(async () => {
           v-for="shop in sortedShops"
           :key="shop.id"
           class="mb-3 flex items-center rounded-xl bg-white p-4"
-          @click="handleShopClick(shop)"
         >
           <image
             v-if="shop.avatar"

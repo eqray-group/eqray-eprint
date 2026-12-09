@@ -2,17 +2,13 @@
  * 不需要登录即可访问的页面（白名单，路径带前导斜杠）
  * 其余页面未登录时会统一跳到登录页；新增公开页时补到这里。
  *
- * 小程序审核不允许「一进来就强制登录」，因此门店浏览相关页面必须放行：
- * 首页（门店列表）、门店详情（含价格表）、我的（游客态展示登录入口）。
+ * 当前工程只有首页，登录页与业务页尚未接入，白名单先只放行首页。
  */
 export const EXCLUDE_LOGIN_PATH_LIST: string[] = [
-  '/pages/login/index',
   '/pages/index/index',
-  '/pages/shop/detail',
-  '/pages/me/me',
 ]
 
-/** 登录页路径：未登录与令牌失效时都跳这里 */
+/** 登录页路径：后续接入登录页后改这里即可，拦截逻辑不用动 */
 export const LOGIN_PAGE = '/pages/login/index'
 
 /**
